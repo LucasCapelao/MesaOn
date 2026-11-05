@@ -1,0 +1,77 @@
+# MesaOn — API REST
+
+Base: `/api` · JSON · Erros: `{ "erro": { "codigo": "STRING", "mensagem": "texto" } }`
+
+Legenda de acesso: **Mesa** = rota pública validada pelo `token` da mesa · demais = JWT com o perfil indicado.
+
+## Autenticação (UC20)
+
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| POST | `/auth/login` | público | `{ email, senha }` → `{ token, usuario }` |
+| GET | `/auth/me` | qualquer funcionário | Usuário logado |
+
+## Cliente — mesa (UC01–UC08)
+
+| Método | Rota | Acesso | Descrição | UC / Regras |
+|---|---|---|---|---|
+| POST | `/mesas/{token}/acesso` | Mesa | Abre ou retoma a comanda. Corpo opcional `{ nomeReserva }`. | UC01 · RN02, RN03 |
+| GET | `/mesas/{token}/cardapio` | Mesa | Categorias com produtos, ingredientes e adicionais | UC02 |
+| POST | `/mesas/{token}/pedidos` | Mesa | `{ itens: [{ produtoId, quantidade, removidos[], adicionaisIds[], observacao }] }` → 201 | UC03, UC04 · RN04, RN07 |
+| GET | `/mesas/{token}/pedidos` | Mesa | Pedidos da comanda com status dos itens | UC05 |
+| DELETE | `/mesas/{token}/itens/{itemId}` | Mesa | Cancela item (só RECEBIDO) | UC05 · RN05 |
+| POST | `/mesas/{token}/chamados` | Mesa | Chama o garçom | UC06 · RN08 |
+| GET | `/mesas/{token}/conta` | Mesa | Itens, subtotal, taxa, total | UC07 · RN11 |
+| POST | `/mesas/{token}/fechamento` | Mesa | Solicita fechamento | UC08 · RN04, RN08 |
+
+## Preparo (UC09)
+
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/preparo/itens?setor=COZINHA\|BAR` | COZINHA, BAR, ADMIN | Itens RECEBIDO/EM_PREPARO/PRONTO do setor, por ordem de chegada |
+| PATCH | `/itens/{id}/status` | COZINHA, BAR | `{ status: "EM_PREPARO" \| "PRONTO" }` · RN06 |
+
+## Garçom (UC10–UC14)
+
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/garcom/painel` | GARCOM | Chamados abertos, itens prontos, mesas aguardando limpeza |
+| PATCH | `/chamados/{id}/atender` | GARCOM | Atende chamado comum (UC11) |
+| PATCH | `/itens/{id}/entregar` | GARCOM | PRONTO → ENTREGUE (UC12) |
+| GET | `/garcom/mesas/{token}/conta` | GARCOM | Resumo da conta após ler o QR Code (UC13) |
+| POST | `/comandas/encerrar` | GARCOM | `{ tokenMesa, formaPagamento }` (UC13) · RN09, RN10 |
+| PATCH | `/mesas/{id}/liberar` | GARCOM | AGUARDANDO_LIMPEZA → LIVRE ou RESERVADA (UC14) · RN10, RN12 |
+
+## Recepção (UC15, UC16)
+
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/mesas?status=&capacidadeMin=` | RECEPCAO, GARCOM, ADMIN | Mapa de mesas |
+| GET | `/reservas?data=` | RECEPCAO, ADMIN | Reservas do dia |
+| POST | `/reservas` | RECEPCAO | `{ mesaId, nomeCliente, telefone, dataHora, pessoas }` |
+| PATCH | `/reservas/{id}/cancelar` | RECEPCAO | Cancela |
+
+## Administração (UC17–UC19)
+
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| CRUD | `/admin/categorias` | ADMIN | UC17 |
+| CRUD | `/admin/produtos` (com ingredientes e adicionais aninhados) | ADMIN | UC17 · RF26–RF28 |
+| PATCH | `/admin/produtos/{id}/disponibilidade` | ADMIN | `{ disponivel }` |
+| CRUD | `/admin/mesas` | ADMIN | UC18 |
+| GET | `/admin/mesas/{id}/qrcode?formato=png\|svg` | ADMIN | QR Code apontando para `${WEB_URL}/mesa/{token}` |
+| POST | `/admin/mesas/{id}/qrcode/regenerar` | ADMIN | Gera novo token (RN01) |
+| CRUD | `/admin/usuarios` | ADMIN | UC19 |
+
+## Códigos de erro de domínio
+
+| HTTP | código | Quando |
+|---|---|---|
+| 404 | `MESA_NAO_ENCONTRADA` | Token inválido (UC01-E1) |
+| 409 | `MESA_EM_LIMPEZA` | Acesso a mesa aguardando limpeza (RN03) |
+| 409 | `MESA_RESERVADA` | Nome da reserva não confere (UC01-A2) |
+| 409 | `PEDIDO_NAO_PERMITIDO` | Comanda em fechamento ou encerrada (RN04) |
+| 422 | `ITEM_INDISPONIVEL` | Produto indisponível (UC04-E2) |
+| 409 | `TRANSICAO_INVALIDA` | Status fora de ordem (RN06) / cancelamento após preparo (RN05) |
+| 422 | `ITENS_PENDENTES` | Encerrar conta com itens não entregues (RN09) |
+| 401 / 403 | `NAO_AUTENTICADO` / `SEM_PERMISSAO` | JWT ausente ou perfil incorreto |

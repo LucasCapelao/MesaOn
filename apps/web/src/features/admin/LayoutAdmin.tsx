@@ -1,15 +1,15 @@
 import { NavLink, Outlet } from 'react-router';
 
 const abas = [
+  { para: 'cardapio', rotulo: 'Cardápio', pronta: true },
+  { para: 'mesas', rotulo: 'Mesas', pronta: true },
   { para: 'usuarios', rotulo: 'Usuários', pronta: true },
-  { para: 'cardapio', rotulo: 'Cardápio', pronta: false },
-  { para: 'mesas', rotulo: 'Mesas', pronta: false },
 ];
 
 export function LayoutAdmin() {
   return (
-    <div className="mx-auto max-w-5xl p-4 sm:p-6">
-      <h1 className="text-2xl font-bold text-stone-900">Administração</h1>
+    <div className="mx-auto max-w-5xl p-4 sm:p-6 print:max-w-none print:p-0">
+      <h1 className="text-2xl font-bold text-stone-900 print:hidden">Administração</h1>
       <nav
         className="mt-4 flex gap-1 border-b border-stone-200"
         aria-label="Seções da administração"
@@ -40,7 +40,7 @@ export function LayoutAdmin() {
           ),
         )}
       </nav>
-      <div className="mt-6">
+      <div className="mt-6 print:mt-0">
         <Outlet />
       </div>
     </div>

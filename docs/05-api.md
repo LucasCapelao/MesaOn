@@ -16,7 +16,7 @@ Legenda de acesso: **Mesa** = rota pública validada pelo `token` da mesa · dem
 | Método | Rota | Acesso | Descrição | UC / Regras |
 |---|---|---|---|---|
 | POST | `/mesas/{token}/acesso` | Mesa | Abre ou retoma a comanda. Corpo opcional `{ nomeReserva }`. | UC01 · RN02, RN03 |
-| GET | `/mesas/{token}/cardapio` | Mesa | Categorias com produtos, ingredientes e adicionais | UC02 |
+| GET | `/mesas/{token}/cardapio` | Mesa | `{ mesaNumero, categorias[] }`: categorias não vazias, em ordem, com produtos (inclusive indisponíveis, sinalizados), ingredientes e adicionais. Mesa inativa → 404; aguardando limpeza → 409 (RN03) | UC02 |
 | POST | `/mesas/{token}/pedidos` | Mesa | `{ itens: [{ produtoId, quantidade, removidos[], adicionaisIds[], observacao }] }` → 201 | UC03, UC04 · RN04, RN07 |
 | GET | `/mesas/{token}/pedidos` | Mesa | Pedidos da comanda com status dos itens | UC05 |
 | DELETE | `/mesas/{token}/itens/{itemId}` | Mesa | Cancela item (só RECEBIDO) | UC05 · RN05 |
@@ -55,10 +55,10 @@ Legenda de acesso: **Mesa** = rota pública validada pelo `token` da mesa · dem
 
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
-| CRUD | `/admin/categorias` | ADMIN | UC17 |
-| CRUD | `/admin/produtos` (com ingredientes e adicionais aninhados) | ADMIN | UC17 · RF26–RF28 |
+| CRUD | `/admin/categorias` | ADMIN | UC17 · `GET`, `POST`, `PATCH /{id}`, `DELETE /{id}` (só categoria sem produtos). Lista traz `totalProdutos`. |
+| CRUD | `/admin/produtos` (com ingredientes e adicionais aninhados) | ADMIN | UC17 · RF26–RF28 · `GET ?categoriaId=`, `GET /{id}`, `POST`, `PATCH /{id}`, `DELETE /{id}` (só produto nunca pedido; senão, marcar indisponível). No `PATCH`, `ingredientes`/`adicionais` substituem a lista: itens com `id` são mantidos (mesmo id), sem `id` são criados, ausentes são removidos. |
 | PATCH | `/admin/produtos/{id}/disponibilidade` | ADMIN | `{ disponivel }` |
-| CRUD | `/admin/mesas` | ADMIN | UC18 |
+| CRUD | `/admin/mesas` | ADMIN | UC18 · `GET`, `GET /{id}`, `POST { numero, capacidade }`, `PATCH /{id}` (inclui `ativa`), `DELETE /{id}` = **desativa** (só mesa LIVRE). A resposta traz `urlAcesso`. |
 | GET | `/admin/mesas/{id}/qrcode?formato=png\|svg` | ADMIN | QR Code apontando para `${WEB_URL}/mesa/{token}` |
 | POST | `/admin/mesas/{id}/qrcode/regenerar` | ADMIN | Gera novo token (RN01) |
 | CRUD | `/admin/usuarios` | ADMIN | UC19 · `GET /`, `GET /{id}`, `POST /`, `PATCH /{id}` (parcial; senha opcional), `DELETE /{id}` = **desativa** (exclusão lógica, preserva o histórico). O admin não pode se desativar nem remover o próprio perfil ADMIN. |
@@ -81,4 +81,12 @@ Legenda de acesso: **Mesa** = rota pública validada pelo `token` da mesa · dem
 | 404 | `ROTA_NAO_ENCONTRADA` / `USUARIO_NAO_ENCONTRADO` | Rota inexistente / usuário inexistente |
 | 409 | `EMAIL_EM_USO` | E-mail já cadastrado (UC19) |
 | 422 | `OPERACAO_NAO_PERMITIDA` | Admin tentando se desativar ou remover o próprio perfil ADMIN (UC19) |
+| 404 / 422 | `CATEGORIA_NAO_ENCONTRADA` | Categoria da URL inexistente (404) / categoria informada no corpo inexistente (422) |
+| 409 | `CATEGORIA_COM_PRODUTOS` | Excluir categoria que ainda tem produtos |
+| 404 | `PRODUTO_NAO_ENCONTRADO` | Produto inexistente |
+| 409 | `PRODUTO_COM_PEDIDOS` | Excluir produto que já foi pedido (use a indisponibilidade, RF28) |
+| 422 | `PERSONALIZACAO_INVALIDA` | Ingrediente/adicional com `id` de outro produto |
+| 409 | `NUMERO_MESA_EM_USO` | Número de mesa repetido |
+| 409 | `MESA_EM_USO` | Desativar mesa que não está LIVRE |
+| 409 | `MESA_EM_LIMPEZA` | Também em `GET /mesas/{token}/cardapio` (RN03) |
 | 500 | `ERRO_INTERNO` | Erro inesperado |

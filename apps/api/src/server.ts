@@ -4,12 +4,18 @@ import { env } from './config/env';
 import { prisma } from './config/prisma';
 import { criarContainer } from './container';
 import { criarServicoTokens } from './modules/auth/tokens';
+import { criarCardapioRepository } from './modules/cardapio/cardapio.repository';
+import { criarMesaRepository } from './modules/mesas/mesas.repository';
 import { criarUsuarioRepository } from './modules/usuarios/usuarios.repository';
 import { criarSocketServer } from './realtime/socketServer';
 
 const container = criarContainer(
-  { usuarioRepository: criarUsuarioRepository(prisma) },
-  criarServicoTokens(env.JWT_SECRET, env.JWT_EXPIRES_IN),
+  {
+    usuarioRepository: criarUsuarioRepository(prisma),
+    cardapioRepository: criarCardapioRepository(prisma),
+    mesaRepository: criarMesaRepository(prisma),
+  },
+  { tokens: criarServicoTokens(env.JWT_SECRET, env.JWT_EXPIRES_IN), urlWeb: env.WEB_URL },
 );
 
 const httpServer = createServer(criarApp(container));

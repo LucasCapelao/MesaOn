@@ -4,6 +4,9 @@ import { criarApp } from '../app';
 import { criarContainer } from '../container';
 import { criarServicoTokens } from '../modules/auth/tokens';
 import type { Usuario, UsuarioRepository } from '../modules/usuarios/usuarios.repository';
+import { criarCardapioRepositoryEmMemoria, type EstadoCardapio } from './cardapioEmMemoria';
+import { criarMesaRepositoryEmMemoria } from './mesasEmMemoria';
+import type { Mesa } from '../modules/mesas/mesas.repository';
 
 export const SENHA_TESTE = 'senha-secreta';
 
@@ -56,11 +59,36 @@ export function novoUsuario(dados: Partial<Usuario> = {}): Usuario {
 
 export const tokensTeste = criarServicoTokens('segredo-de-teste', '1h');
 
+export const URL_WEB_TESTE = 'http://mesaon.teste';
+
+interface DadosIniciais {
+  usuarios?: Usuario[];
+  mesas?: Mesa[];
+  cardapio?: EstadoCardapio;
+}
+
+/** Repositórios em memória prontos para o container. */
+export function criarRepositoriosEmMemoria(dados: DadosIniciais = {}) {
+  const usuarios = criarUsuarioRepositoryEmMemoria(dados.usuarios);
+  const mesas = criarMesaRepositoryEmMemoria(dados.mesas);
+  const cardapio = criarCardapioRepositoryEmMemoria(dados.cardapio);
+  return {
+    repositorios: {
+      usuarioRepository: usuarios.repositorio,
+      mesaRepository: mesas.repositorio,
+      cardapioRepository: cardapio.repositorio,
+    },
+    usuarios: usuarios.usuarios,
+    mesas: mesas.mesas,
+    cardapio: cardapio.estado,
+  };
+}
+
 /** App Express completo com repositórios em memória. */
-export function criarAppDeTeste(usuarios: Usuario[] = []) {
-  const { repositorio } = criarUsuarioRepositoryEmMemoria(usuarios);
-  const container = criarContainer({ usuarioRepository: repositorio }, tokensTeste);
-  return criarApp(container);
+export function criarAppDeTeste(dados: DadosIniciais | Usuario[] = {}) {
+  const iniciais = Array.isArray(dados) ? { usuarios: dados } : dados;
+  const { repositorios } = criarRepositoriosEmMemoria(iniciais);
+  return criarApp(criarContainer(repositorios, { tokens: tokensTeste, urlWeb: URL_WEB_TESTE }));
 }
 
 /** Header Authorization com um JWT válido para o usuário. */

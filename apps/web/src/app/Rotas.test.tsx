@@ -51,7 +51,18 @@ describe('rotas protegidas por perfil', () => {
     expect(await screen.findByRole('heading', { name: titulo })).toBeInTheDocument();
   });
 
-  it('ADMIN em /admin vê a lista de usuários', async () => {
+  it('ADMIN em /admin abre o cardápio', async () => {
+    logarComo(usuarioFalso(Perfil.ADMIN), {
+      'GET /api/admin/categorias': { status: 200, corpo: [] },
+    });
+    renderizarApp('/admin');
+
+    expect(
+      await screen.findByText('Cadastre uma categoria para começar o cardápio.'),
+    ).toBeInTheDocument();
+  });
+
+  it('ADMIN em /admin/usuarios vê a lista de usuários', async () => {
     const admin = usuarioFalso(Perfil.ADMIN, { nome: 'Ana' });
     logarComo(admin, {
       'GET /api/admin/usuarios': {
@@ -59,7 +70,7 @@ describe('rotas protegidas por perfil', () => {
         corpo: [admin, usuarioFalso(Perfil.GARCOM, { nome: 'Gabriel', ativo: false })],
       },
     });
-    renderizarApp('/admin');
+    renderizarApp('/admin/usuarios');
 
     expect(await screen.findByText('2 usuários cadastrados')).toBeInTheDocument();
     expect(screen.getByText('(você)')).toBeInTheDocument();

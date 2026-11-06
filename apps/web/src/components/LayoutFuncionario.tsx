@@ -7,8 +7,8 @@ export function LayoutFuncionario() {
   const { usuario, sair } = useAuth();
 
   return (
-    <div className="min-h-screen bg-stone-100">
-      <header className="flex items-center justify-between gap-4 border-b border-stone-200 bg-white px-4 py-3">
+    <div className="min-h-screen bg-stone-100 print:bg-white">
+      <header className="flex items-center justify-between gap-4 border-b border-stone-200 bg-white px-4 py-3 print:hidden">
         <span className="font-bold text-amber-700">MesaOn</span>
         {usuario && (
           <div className="flex items-center gap-3 text-sm">

@@ -1,4 +1,10 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
+import {
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react';
 
 const classeControle =
   'w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-stone-900 shadow-sm outline-none ' +
@@ -68,5 +74,38 @@ export function CampoSelecao({
         {children}
       </select>
     </Envoltorio>
+  );
+}
+
+export function CampoAreaTexto({
+  rotulo,
+  erro,
+  dica,
+  ...props
+}: BaseProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const id = useId();
+  return (
+    <Envoltorio id={id} rotulo={rotulo} erro={erro} dica={dica}>
+      <textarea
+        id={id}
+        rows={3}
+        aria-invalid={erro ? true : undefined}
+        aria-describedby={erro ? `${id}-erro` : undefined}
+        className={classeControle}
+        {...props}
+      />
+    </Envoltorio>
+  );
+}
+
+export function CampoMarcacao({
+  rotulo,
+  ...props
+}: { rotulo: string } & Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  return (
+    <label className="inline-flex items-center gap-2 text-sm text-stone-700">
+      <input type="checkbox" className="size-4 accent-amber-700" {...props} />
+      {rotulo}
+    </label>
   );
 }

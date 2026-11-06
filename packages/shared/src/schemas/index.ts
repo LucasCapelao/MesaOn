@@ -2,3 +2,5 @@
 export * from './comuns';
 export * from './auth';
 export * from './usuarios';
+export * from './cardapio';
+export * from './mesas';

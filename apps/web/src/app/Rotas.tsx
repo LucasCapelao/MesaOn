@@ -3,7 +3,10 @@ import type { ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { LayoutFuncionario } from '../components/LayoutFuncionario';
 import { PaginaNaoEncontrada } from '../components/PaginaNaoEncontrada';
+import { PaginaCardapio } from '../features/admin/cardapio/PaginaCardapio';
 import { LayoutAdmin } from '../features/admin/LayoutAdmin';
+import { PaginaImprimirQrCodes } from '../features/admin/mesas/PaginaImprimirQrCodes';
+import { PaginaMesas } from '../features/admin/mesas/PaginaMesas';
 import { PaginaUsuarios } from '../features/admin/usuarios/PaginaUsuarios';
 import { PERFIS_POR_AREA } from '../features/auth/destinos';
 import { PaginaLogin } from '../features/auth/PaginaLogin';
@@ -37,7 +40,10 @@ export function Rotas() {
       {area(
         PERFIS_POR_AREA.admin,
         <Route path="/admin" element={<LayoutAdmin />}>
-          <Route index element={<Navigate to="usuarios" replace />} />
+          <Route index element={<Navigate to="cardapio" replace />} />
+          <Route path="cardapio" element={<PaginaCardapio />} />
+          <Route path="mesas" element={<PaginaMesas />} />
+          <Route path="mesas/imprimir" element={<PaginaImprimirQrCodes />} />
           <Route path="usuarios" element={<PaginaUsuarios />} />
         </Route>,
       )}

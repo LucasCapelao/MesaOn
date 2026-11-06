@@ -4,7 +4,10 @@ import { ZodError } from 'zod';
 import { ErroDominio, NaoEncontrado } from '../errors';
 
 export const rotaNaoEncontrada: RequestHandler = (req) => {
-  throw new NaoEncontrado('ROTA_NAO_ENCONTRADA', `Rota ${req.method} ${req.path} não encontrada.`);
+  throw new NaoEncontrado(
+    'ROTA_NAO_ENCONTRADA',
+    `Rota ${req.method} ${req.originalUrl.split('?')[0]} não encontrada.`,
+  );
 };
 
 function corpoErro(codigo: string, mensagem: string, campos?: Record<string, string>) {

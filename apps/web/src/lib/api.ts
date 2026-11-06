@@ -28,9 +28,15 @@ function ehRespostaErro(corpo: unknown): corpo is RespostaErro {
   return typeof corpo === 'object' && corpo !== null && 'erro' in corpo;
 }
 
-export async function api<T>(caminho: string, opcoes: { metodo?: Metodo; corpo?: unknown } = {}) {
+interface Opcoes {
+  metodo?: Metodo;
+  corpo?: unknown;
+}
+
+/** Faz a requisição autenticada e converte respostas de erro em ErroApi. */
+async function requisitar(caminho: string, opcoes: Opcoes, aceita: string): Promise<Response> {
   const token = lerToken();
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { Accept: aceita };
   if (opcoes.corpo !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -48,12 +54,9 @@ export async function api<T>(caminho: string, opcoes: { metodo?: Metodo; corpo?:
     });
   }
 
-  if (resposta.status === 204) return undefined as T;
-
-  const corpo: unknown = await resposta.json().catch(() => undefined);
-
   if (!resposta.ok) {
     if (resposta.status === 401 && token) aoPerderSessao?.();
+    const corpo: unknown = await resposta.json().catch(() => undefined);
     throw new ErroApi(
       resposta.status,
       ehRespostaErro(corpo)
@@ -62,5 +65,16 @@ export async function api<T>(caminho: string, opcoes: { metodo?: Metodo; corpo?:
     );
   }
 
-  return corpo as T;
+  return resposta;
+}
+
+export async function api<T>(caminho: string, opcoes: Opcoes = {}): Promise<T> {
+  const resposta = await requisitar(caminho, opcoes, 'application/json');
+  if (resposta.status === 204) return undefined as T;
+  return (await resposta.json()) as T;
+}
+
+/** Para respostas que não são JSON (ex.: QR Code em PNG/SVG). */
+export async function apiArquivo(caminho: string): Promise<Blob> {
+  return (await requisitar(caminho, {}, '*/*')).blob();
 }

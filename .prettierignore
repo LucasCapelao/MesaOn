@@ -1,0 +1,8 @@
+node_modules
+dist
+coverage
+package-lock.json
+docs/diagramas
+
+# documentação escrita à mão (tabelas e diagramas ASCII)
+*.md

@@ -29,7 +29,7 @@ export class SocketFalso {
 
   async emitWithAck(evento: string, dados: unknown) {
     this.emitidos.push({ evento, dados });
-    return { ok: true };
+    return respostaAck;
   }
 
   disconnect() {
@@ -49,6 +49,13 @@ export class SocketFalso {
 }
 
 export const socketsAbertos = new Set<SocketFalso>();
+
+let respostaAck: unknown = { ok: true };
+
+/** O que o "servidor" responde aos `emitWithAck` (ex.: `entrar:mesa` com a comanda encerrada). */
+export function definirRespostaAck(resposta: unknown = { ok: true }) {
+  respostaAck = resposta;
+}
 
 export function criarSocketFalso(token?: string) {
   return new SocketFalso(token ? { token } : {});

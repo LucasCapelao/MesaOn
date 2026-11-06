@@ -97,3 +97,6 @@ export function resumoPersonalizacao(item: {
     ...item.adicionais.map((a) => `com ${a.nome.toLocaleLowerCase('pt-BR')}`),
   ].join(', ');
 }
+
+/** Chave do carrinho da mesa no localStorage (sobrevive a recarregar a página, UC04-E3). */
+export const chaveCarrinhoSalvo = (token: string) => `mesaon:carrinho:${token}`;

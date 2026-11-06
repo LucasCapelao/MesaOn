@@ -24,6 +24,7 @@
   "dependencies": {
     "@mesaon/shared": "*",
     "@tanstack/react-query": "^5.106.1",
+    "html5-qrcode": "^2.3.8",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router": "^7.18.5",

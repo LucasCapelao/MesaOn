@@ -198,3 +198,31 @@ describe('preparoService.cancelarItemDoCliente (UC05, RF08, RN05)', () => {
     });
   });
 });
+
+describe('preparoService.cancelarItemPeloGarcom (UC13-E1, RN05)', () => {
+  it('cancela item Recebido de qualquer mesa e avisa mesa e setor', async () => {
+    const { service, eventos, risotoMesa9 } = await montar();
+
+    const item = await service.cancelarItemPeloGarcom(risotoMesa9);
+
+    expect(item).toMatchObject({ id: risotoMesa9, status: 'CANCELADO', mesaNumero: 9 });
+    expect(eventos.itemStatus).toEqual([
+      {
+        destino: { mesaId: 'mesa-9', setor: SetorPreparo.COZINHA },
+        evento: expect.objectContaining({ status: StatusItem.CANCELADO }),
+      },
+    ]);
+  });
+
+  it('não cancela item já em preparo nem item inexistente', async () => {
+    const { service, risotoMesa4 } = await montar();
+    await service.avancarStatus(risotoMesa4, StatusItem.EM_PREPARO, cozinha);
+
+    await expect(service.cancelarItemPeloGarcom(risotoMesa4)).rejects.toMatchObject({
+      codigo: 'TRANSICAO_INVALIDA',
+    });
+    await expect(service.cancelarItemPeloGarcom('x')).rejects.toMatchObject({
+      codigo: 'ITEM_NAO_ENCONTRADO',
+    });
+  });
+});

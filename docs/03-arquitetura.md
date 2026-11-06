@@ -51,7 +51,7 @@ mesaon/
 │  │     │  ├─ cardapio/      # UC02, UC17
 │  │     │  ├─ mesas/         # UC01, UC14, UC15, UC18
 │  │     │  ├─ pedidos/       # UC03, UC04, UC05, UC09, UC12
-│  │     │  ├─ contas/        # UC07, UC08, UC13
+│  │     │  ├─ contas/        # UC07, UC08, UC13, UC14
 │  │     │  ├─ chamados/      # UC06, UC10, UC11
 │  │     │  ├─ reservas/      # UC16
 │  │     │  └─ usuarios/      # UC19
@@ -80,7 +80,7 @@ mesaon/
 | Zod em `shared` | Mesma validação no front e na API. |
 | Uma SPA com rotas por perfil | Menos código duplicado; PWA instalável no tablet da cozinha e no celular do garçom. |
 | Token UUID por mesa | QR Code não adivinhável (RNF08); regenerável pelo admin. |
-| Leitura de QR no app do garçom | Biblioteca `html5-qrcode` usando a câmera do navegador. |
+| Leitura de QR no app do garçom | Biblioteca `html5-qrcode` usando a câmera do navegador (carregada sob demanda, num chunk separado). A câmera só abre em contexto seguro (HTTPS ou localhost); sem ela, o garçom escolhe a mesa pela lista de chamados (UC13-A1). |
 | Geração de QR no admin | Biblioteca `qrcode` na API (PNG/SVG) apontando para `${WEB_URL}/mesa/{token}`. |
 
 ## 4. Fluxo de autenticação

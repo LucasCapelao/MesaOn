@@ -41,7 +41,7 @@ export interface ChamadoRepository {
   ): Promise<{ chamado: Chamado; statusMesa: StatusMesa | null } | null>;
 }
 
-const incluirMesa = {
+export const incluirMesa = {
   comanda: { select: { mesa: { select: { id: true, numero: true } } } },
 } as const;
 
@@ -54,7 +54,7 @@ type ChamadoDoBanco = {
   comanda: { mesa: { id: string; numero: number } };
 };
 
-const paraChamado = (c: ChamadoDoBanco): Chamado => ({
+export const paraChamado = (c: ChamadoDoBanco): Chamado => ({
   id: c.id,
   comandaId: c.comandaId,
   mesaId: c.comanda.mesa.id,

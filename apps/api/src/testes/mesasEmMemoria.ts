@@ -35,6 +35,12 @@ export function criarMesaRepositoryEmMemoria(iniciais: Mesa[] = []) {
       mesas.set(id, atualizada);
       return atualizada;
     },
+    async atualizarStatus(id, de, para) {
+      const mesa = mesas.get(id);
+      if (mesa?.status !== de) return null;
+      mesa.status = para;
+      return { ...mesa };
+    },
   };
 
   return { repositorio, mesas };

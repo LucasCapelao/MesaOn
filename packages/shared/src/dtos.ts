@@ -1,5 +1,6 @@
 // DTOs de saída da API (formato JSON das respostas).
 import type {
+  FormaPagamento,
   Perfil,
   SetorPreparo,
   StatusChamado,
@@ -151,6 +152,8 @@ export interface MesaResumoDTO {
 
 export interface ChamadoDTO {
   id: string;
+  /** Usado pelo garçom para abrir a conta sem o QR Code (UC13-A1). */
+  comandaId: string;
   mesaNumero: number;
   tipo: TipoChamado;
   status: StatusChamado;
@@ -174,4 +177,42 @@ export interface PainelGarcomDTO {
   chamados: ChamadoDTO[];
   itensProntos: ItemProntoDTO[];
   mesasAguardandoLimpeza: MesaResumoDTO[];
+}
+
+/** Item na conta (UC07). Cancelados ficam de fora. */
+export interface ItemContaDTO {
+  id: string;
+  nomeProduto: string;
+  quantidade: number;
+  precoUnitCentavos: number;
+  /** quantidade × preço unitário */
+  totalCentavos: number;
+  removidos: string[];
+  adicionais: AdicionalEscolhidoDTO[];
+  status: StatusItem;
+}
+
+/** GET /mesas/{token}/conta e conta vista pelo garçom (UC07, UC08, UC13). */
+export interface ContaDTO {
+  comandaId: string;
+  mesaNumero: number;
+  statusComanda: StatusComanda;
+  itens: ItemContaDTO[];
+  subtotalCentavos: number;
+  /** RN11 — TAXA_SERVICO_PERCENTUAL */
+  taxaServicoPercentual: number;
+  taxaServicoCentavos: number;
+  totalCentavos: number;
+  /** Itens ainda não entregues: avisam o cliente (UC08-E1) e impedem o encerramento (RN09). */
+  itensPendentes: number;
+}
+
+/** Resposta de POST /comandas/encerrar (UC13). */
+export interface ContaEncerradaDTO {
+  comandaId: string;
+  mesaNumero: number;
+  formaPagamento: FormaPagamento;
+  /** Total congelado no encerramento. */
+  totalCentavos: number;
+  encerradaEm: string;
 }

@@ -1,4 +1,11 @@
-import { EVENTOS, Perfil, SetorPreparo, StatusItem, StatusMesa } from '@mesaon/shared';
+import {
+  EVENTOS,
+  Perfil,
+  SetorPreparo,
+  StatusComanda,
+  StatusItem,
+  StatusMesa,
+} from '@mesaon/shared';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { io as conectar, type Socket } from 'socket.io-client';
@@ -25,7 +32,15 @@ afterEach(() => abertos.splice(0).forEach((r) => r.fechar()));
 async function iniciar() {
   const { repositorios } = criarRepositoriosEmMemoria({
     usuarios: Object.values(usuarios),
-    mesas: [novaMesa({ numero: 1, token: 'tk-1' }), novaMesa({ numero: 2, token: 'tk-2' })],
+    mesas: [
+      novaMesa({ numero: 1, token: 'tk-1', status: StatusMesa.OCUPADA }),
+      novaMesa({ numero: 2, token: 'tk-2' }),
+    ],
+    atendimento: {
+      comandas: [
+        { id: 'c-1', mesaId: 'mesa-1', status: StatusComanda.ABERTA, abertaEm: new Date() },
+      ],
+    },
   });
   const httpServer = createServer();
   const io = criarSocketServer(httpServer, '*');
@@ -38,6 +53,7 @@ async function iniciar() {
   configurarConexoes(io, {
     authService: container.authService,
     mesaRepository: repositorios.mesaRepository,
+    comandaRepository: repositorios.comandaRepository,
   });
   await new Promise<void>((ok) => httpServer.listen(0, ok));
   const url = `http://localhost:${(httpServer.address() as AddressInfo).port}`;
@@ -129,6 +145,31 @@ describe('SocketGateway (docs/06)', () => {
       ok: false,
       mensagem: 'QR Code inválido. Chame um atendente.',
     });
+  });
+
+  it('entrar:mesa confere a comanda: a atual entra; outra (já encerrada) é avisada e não entra', async () => {
+    const { notificador, cliente } = await iniciar();
+    const atual = await cliente();
+    const antiga = await cliente();
+
+    expect(await atual.emitWithAck('entrar:mesa', { token: 'tk-1', comandaId: 'c-1' })).toEqual({
+      ok: true,
+    });
+    expect(
+      await antiga.emitWithAck('entrar:mesa', { token: 'tk-1', comandaId: 'c-velha' }),
+    ).toEqual({ ok: false, comandaEncerrada: true, mensagem: 'Esta conta foi encerrada.' });
+    // Mesa sem comanda aberta: qualquer comanda informada já foi encerrada.
+    expect(await antiga.emitWithAck('entrar:mesa', { token: 'tk-2', comandaId: 'c-1' })).toEqual(
+      expect.objectContaining({ ok: false, comandaEncerrada: true }),
+    );
+
+    const naAtual = coletar(atual, EVENTOS.COMANDA_ENCERRADA);
+    const naAntiga = coletar(antiga, EVENTOS.COMANDA_ENCERRADA);
+    notificador.comandaEncerrada('mesa-1', { comandaId: 'c-1' });
+    await esperar();
+
+    expect(naAtual).toEqual([{ comandaId: 'c-1' }]);
+    expect(naAntiga).toEqual([]);
   });
 
   it('garçom recebe item pronto e mudança de mesa; cozinha não', async () => {

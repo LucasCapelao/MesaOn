@@ -64,11 +64,11 @@ export interface PedidoRepository {
   listarProntos(): Promise<ItemComContexto[]>;
 }
 
-const incluirItens = { itens: { orderBy: { ordem: 'asc' } } } as const;
+export const incluirItens = { itens: { orderBy: { ordem: 'asc' } } } as const;
 
-type ItemDoBanco = Omit<ItemPedido, 'adicionais'> & { adicionais: unknown };
+export type ItemDoBanco = Omit<ItemPedido, 'adicionais'> & { adicionais: unknown };
 
-function paraItem(item: ItemDoBanco): ItemPedido {
+export function paraItem(item: ItemDoBanco): ItemPedido {
   return {
     id: item.id,
     produtoId: item.produtoId,

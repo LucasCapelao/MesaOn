@@ -24,6 +24,7 @@ interface Dependencias {
 
 export const paraChamadoDTO = (c: Chamado): ChamadoDTO => ({
   id: c.id,
+  comandaId: c.comandaId,
   mesaNumero: c.mesaNumero,
   tipo: c.tipo,
   status: c.status,

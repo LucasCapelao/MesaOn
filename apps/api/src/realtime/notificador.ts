@@ -1,6 +1,7 @@
 import type {
   ChamadoAtendidoEvento,
   ChamadoNovoEvento,
+  ComandaEncerradaEvento,
   ItemProntoEvento,
   ItemStatusEvento,
   MesaStatusEvento,
@@ -25,6 +26,8 @@ export interface Notificador {
   chamadoAtendido(mesaId: string, evento: ChamadoAtendidoEvento): void;
   /** `salao`. */
   mesaStatus(evento: MesaStatusEvento): void;
+  /** `mesa:{mesaId}` — o app do cliente encerra a sessão (UC13). */
+  comandaEncerrada(mesaId: string, evento: ComandaEncerradaEvento): void;
 }
 
 /** Não publica nada (scripts e testes que não olham eventos). */
@@ -35,4 +38,5 @@ export const notificadorNulo: Notificador = {
   chamadoNovo: () => {},
   chamadoAtendido: () => {},
   mesaStatus: () => {},
+  comandaEncerrada: () => {},
 };

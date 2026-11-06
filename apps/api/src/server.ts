@@ -35,11 +35,13 @@ const container = criarContainer(repositorios, {
   urlWeb: env.WEB_URL,
   notificador: criarNotificadorSocket(io),
   limiteAtrasoMinutos: env.LIMITE_ATRASO_MINUTOS,
+  taxaServicoPercentual: env.TAXA_SERVICO_PERCENTUAL,
 });
 
 configurarConexoes(io, {
   authService: container.authService,
   mesaRepository: repositorios.mesaRepository,
+  comandaRepository: repositorios.comandaRepository,
 });
 httpServer.on('request', criarApp(container));
 

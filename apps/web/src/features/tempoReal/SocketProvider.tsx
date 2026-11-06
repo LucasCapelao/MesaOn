@@ -13,7 +13,8 @@ interface Props {
 
 /**
  * Mantém uma conexão Socket.IO enquanto montado. Em toda reconexão, invalida as consultas
- * para ressincronizar o estado perdido durante a queda (RNF09; docs/06, regra 2).
+ * para ressincronizar o estado perdido durante a queda (RNF09; docs/06, regra 2) — exceto as
+ * marcadas com `meta: { naoRecarregarAoReconectar: true }`, que têm efeito colateral.
  */
 export function SocketProvider({ children, token, aoConectar }: Props) {
   const queryClient = useQueryClient();
@@ -27,7 +28,11 @@ export function SocketProvider({ children, token, aoConectar }: Props) {
     let jaConectou = false;
     const aoConectarSocket = () => {
       aoConectarRef.current?.(socket);
-      if (jaConectou) void queryClient.invalidateQueries();
+      if (jaConectou) {
+        void queryClient.invalidateQueries({
+          predicate: (consulta) => consulta.meta?.naoRecarregarAoReconectar !== true,
+        });
+      }
       jaConectou = true;
     };
     socket.on('connect', aoConectarSocket);

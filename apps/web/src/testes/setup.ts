@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 import { salvarToken } from '../lib/sessao';
-import { criarSocketFalso, socketsAbertos } from './socketFalso';
+import { criarSocketFalso, definirRespostaAck, socketsAbertos } from './socketFalso';
 
 // Nada de conexões Socket.IO reais nos testes: o app recebe um socket falso controlável.
 vi.mock('../lib/socket', () => ({ conectarSocket: (token?: string) => criarSocketFalso(token) }));
@@ -34,12 +34,16 @@ class StorageEmMemoria implements Storage {
 }
 
 const storage = new StorageEmMemoria();
+const storageDaAba = new StorageEmMemoria();
 Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
+Object.defineProperty(globalThis, 'sessionStorage', { value: storageDaAba, configurable: true });
 
 afterEach(() => {
   cleanup();
   salvarToken(null);
   storage.clear();
+  storageDaAba.clear();
   socketsAbertos.clear();
+  definirRespostaAck();
   vi.unstubAllGlobals();
 });

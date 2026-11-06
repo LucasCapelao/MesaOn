@@ -165,7 +165,7 @@ describe('cardápio (UC02)', () => {
   it('com a conta em fechamento, avisa e não deixa adicionar (RN04)', async () => {
     abrirMesa({ 'POST /api/mesas/tk/acesso': acesso('FECHAMENTO_SOLICITADO') });
 
-    expect(await screen.findByText(/A conta desta mesa está em fechamento/)).toBeInTheDocument();
+    expect(await screen.findByText(/Conta pedida: o garçom está a caminho/)).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('link', { name: /Suco/ }));
     expect(await screen.findByRole('heading', { name: 'Suco' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Adicionar ao carrinho/ })).not.toBeInTheDocument();

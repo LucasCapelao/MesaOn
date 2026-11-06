@@ -123,6 +123,13 @@ export function criarPreparoService({
       );
     },
 
+    /** UC13-E1 — Garçom cancela item ainda Recebido para poder encerrar a conta (RN05). */
+    async cancelarItemPeloGarcom(itemId: string): Promise<ItemPreparoDTO> {
+      const item = await pedidoRepository.buscarItem(itemId);
+      if (!item || item.comandaStatus === StatusComanda.ENCERRADA) throw itemNaoEncontrado();
+      return paraItemPreparo(await mudarStatus(item, StatusItem.CANCELADO));
+    },
+
     /** Cliente cancela item da própria mesa enquanto Recebido (RN05, RNF08). */
     async cancelarItemDoCliente(token: string, itemId: string): Promise<void> {
       const mesa = await buscarMesaDoCliente(mesaRepository, token);

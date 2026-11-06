@@ -5,10 +5,12 @@ import {
   StatusItem,
   StatusMesa,
   StatusReserva,
+  TipoChamado,
 } from '@mesaon/shared';
 import type {
   ChamadoAtendidoEvento,
   ChamadoNovoEvento,
+  ComandaEncerradaEvento,
   ItemProntoEvento,
   ItemStatusEvento,
   MesaStatusEvento,
@@ -36,9 +38,16 @@ export interface ReservaEmMemoria {
 
 export type ChamadoEmMemoria = Omit<Chamado, 'mesaId' | 'mesaNumero'> & { atendidoPorId?: string };
 
+export type ComandaEmMemoria = Comanda & {
+  encerradaEm?: Date;
+  formaPagamento?: string;
+  totalCentavos?: number;
+  encerradaPorId?: string;
+};
+
 export interface EstadoAtendimento {
   chamados?: ChamadoEmMemoria[];
-  comandas?: Comanda[];
+  comandas?: ComandaEmMemoria[];
   reservas?: ReservaEmMemoria[];
   pedidos?: (Pedido & { comandaId: string })[];
 }
@@ -48,7 +57,9 @@ export function criarAtendimentoEmMemoria(
   mesas: Map<string, Mesa>,
   inicial: EstadoAtendimento = {},
 ) {
-  const comandas = new Map((inicial.comandas ?? []).map((c) => [c.id, { ...c }]));
+  const comandas = new Map<string, ComandaEmMemoria>(
+    (inicial.comandas ?? []).map((c) => [c.id, { ...c }]),
+  );
   const reservas = new Map((inicial.reservas ?? []).map((r) => [r.id, { ...r }]));
   const pedidos = new Map((inicial.pedidos ?? []).map((p) => [p.id, structuredClone(p)]));
   const chamados = new Map((inicial.chamados ?? []).map((c) => [c.id, { ...c }]));
@@ -61,6 +72,10 @@ export function criarAtendimentoEmMemoria(
     ) ?? null;
 
   const comandaRepository: ComandaRepository = {
+    buscarPorId: async (id) => {
+      const comanda = comandas.get(id);
+      return comanda ? { ...comanda } : null;
+    },
     buscarNaoEncerradaDaMesa: async (mesaId) => naoEncerrada(mesaId),
     async abrir({ mesaId, reservaId }) {
       if (naoEncerrada(mesaId)) return null; // índice parcial
@@ -74,6 +89,63 @@ export function criarAtendimentoEmMemoria(
       mesas.get(mesaId)!.status = StatusMesa.OCUPADA;
       if (reservaId) reservas.get(reservaId)!.status = StatusReserva.CONCLUIDA;
       return comanda;
+    },
+    async solicitarFechamento(comandaId, decidirMesa) {
+      const comanda = comandas.get(comandaId);
+      if (comanda?.status !== StatusComanda.ABERTA) return null;
+      const mesa = mesas.get(comanda.mesaId)!;
+      const statusMesa = decidirMesa(mesa.status);
+      comanda.status = StatusComanda.FECHAMENTO_SOLICITADO;
+      const chamado: ChamadoEmMemoria = {
+        id: crypto.randomUUID(),
+        comandaId,
+        tipo: TipoChamado.FECHAMENTO,
+        status: StatusChamado.ABERTO,
+        criadoEm: agora(),
+      };
+      chamados.set(chamado.id, chamado);
+      if (statusMesa) mesa.status = statusMesa;
+      return { chamado: comMesa(chamado), statusMesa };
+    },
+    async encerrar(comandaId, { formaPagamento, encerradaPorId }, decidir) {
+      const comanda = comandas.get(comandaId);
+      if (!comanda) throw new Error(`Comanda ${comandaId} não existe`);
+      const mesa = mesas.get(comanda.mesaId)!;
+      const itens = [...pedidos.values()]
+        .filter((p) => p.comandaId === comandaId)
+        .sort((a, b) => a.criadoEm.getTime() - b.criadoEm.getTime())
+        .flatMap((p) => structuredClone(p.itens));
+      // Decide antes de gravar: um erro de domínio "desfaz" tudo, como a transação real.
+      const { totalCentavos, statusMesa } = decidir({
+        statusComanda: comanda.status,
+        statusMesa: mesa.status,
+        itens,
+      });
+      const encerradaEm = agora();
+      const abertos = [...chamados.values()].filter(
+        (c) => c.comandaId === comandaId && c.status === StatusChamado.ABERTO,
+      );
+      for (const chamado of abertos) {
+        chamado.status = StatusChamado.ATENDIDO;
+        chamado.atendidoPorId = encerradaPorId;
+      }
+      Object.assign(comanda, {
+        status: StatusComanda.ENCERRADA,
+        encerradaEm,
+        formaPagamento,
+        totalCentavos,
+        encerradaPorId,
+      });
+      mesa.status = statusMesa;
+      return {
+        id: comandaId,
+        mesaId: mesa.id,
+        mesaNumero: mesa.numero,
+        formaPagamento,
+        totalCentavos,
+        encerradaEm,
+        chamadosAtendidos: abertos.map((c) => c.id),
+      };
     },
   };
 
@@ -237,6 +309,7 @@ export function criarNotificadorEspiao() {
     chamadoNovo: [] as ChamadoNovoEvento[],
     chamadoAtendido: [] as { mesaId: string; evento: ChamadoAtendidoEvento }[],
     mesaStatus: [] as MesaStatusEvento[],
+    comandaEncerrada: [] as { mesaId: string; evento: ComandaEncerradaEvento }[],
   };
   const notificador: Notificador = {
     pedidoCriado: (setor, evento) => eventos.pedidoCriado.push({ setor, evento }),
@@ -245,6 +318,7 @@ export function criarNotificadorEspiao() {
     chamadoNovo: (evento) => eventos.chamadoNovo.push(evento),
     chamadoAtendido: (mesaId, evento) => eventos.chamadoAtendido.push({ mesaId, evento }),
     mesaStatus: (evento) => eventos.mesaStatus.push(evento),
+    comandaEncerrada: (mesaId, evento) => eventos.comandaEncerrada.push({ mesaId, evento }),
   };
   return { notificador, eventos };
 }

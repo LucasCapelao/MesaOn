@@ -1,7 +1,7 @@
 import type { PedidoDTO } from '@mesaon/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { eventoDoServidor, socketsAbertos } from '../../testes/socketFalso';
+import { definirRespostaAck, eventoDoServidor, socketsAbertos } from '../../testes/socketFalso';
 import { renderizarApp, simularApi } from '../../testes/utilitarios';
 
 const pedidoCom = (status: 'RECEBIDO' | 'EM_PREPARO' | 'CANCELADO'): PedidoDTO[] => [
@@ -48,12 +48,83 @@ describe('tempo real do cliente (UC05, RF07)', () => {
 
     const [socket] = [...socketsAbertos];
     await waitFor(() =>
-      expect(socket?.emitidos).toEqual([{ evento: 'entrar:mesa', dados: { token: 'tk' } }]),
+      expect(socket?.emitidos).toEqual([
+        { evento: 'entrar:mesa', dados: { token: 'tk', comandaId: 'c' } },
+      ]),
     );
     socket!.conectar();
     expect(socket!.emitidos).toHaveLength(2);
   });
 
+  it('ao reconectar, recarrega os pedidos mas não refaz o acesso (que abriria outra comanda)', async () => {
+    const fetchFalso = abrir(() => []);
+    renderizarApp('/mesa/tk/pedidos');
+    await screen.findByText('Você ainda não fez pedidos nesta mesa.');
+    const chamadas = (caminho: string) =>
+      fetchFalso.mock.calls.filter(([url]) => url === caminho).length;
+    const pedidosAntes = chamadas('/api/mesas/tk/pedidos');
+
+    [...socketsAbertos][0]!.conectar();
+
+    await waitFor(() => expect(chamadas('/api/mesas/tk/pedidos')).toBeGreaterThan(pedidosAntes));
+    expect(chamadas('/api/mesas/tk/acesso')).toBe(1);
+  });
+});
+
+describe('fim da sessão do cliente (UC13 passo 8)', () => {
+  it('comanda:encerrada mostra "Conta encerrada", apaga o carrinho e não reabre ao recarregar', async () => {
+    localStorage.setItem('mesaon:carrinho:tk', JSON.stringify([{ chave: 'x' }]));
+    const fetchFalso = abrir(() => []);
+    const { unmount } = renderizarApp('/mesa/tk/pedidos');
+    await screen.findByText('Você ainda não fez pedidos nesta mesa.');
+
+    eventoDoServidor('comanda:encerrada', { comandaId: 'c' });
+
+    expect(await screen.findByRole('heading', { name: 'Conta encerrada' })).toBeInTheDocument();
+    expect(localStorage.getItem('mesaon:carrinho:tk')).toBeNull();
+
+    // Recarregar a página (mesma aba) não abre uma comanda nova para quem já pagou.
+    unmount();
+    renderizarApp('/mesa/tk');
+    expect(await screen.findByRole('heading', { name: 'Conta encerrada' })).toBeInTheDocument();
+    expect(fetchFalso.mock.calls.filter(([url]) => url === '/api/mesas/tk/acesso')).toHaveLength(1);
+
+    // O próximo cliente pode começar um atendimento novo.
+    fireEvent.click(screen.getByRole('button', { name: 'Começar novo atendimento' }));
+    await waitFor(() =>
+      expect(fetchFalso.mock.calls.filter(([url]) => url === '/api/mesas/tk/acesso')).toHaveLength(
+        2,
+      ),
+    );
+  });
+
+  it('ignora o encerramento de outra comanda', async () => {
+    abrir(() => []);
+    renderizarApp('/mesa/tk/pedidos');
+    await screen.findByText('Você ainda não fez pedidos nesta mesa.');
+
+    eventoDoServidor('comanda:encerrada', { comandaId: 'outra' });
+
+    expect(screen.getByRole('heading', { name: 'Meus pedidos' })).toBeInTheDocument();
+  });
+
+  it('se a conta foi encerrada enquanto estava desconectado, encerra ao reconectar', async () => {
+    abrir(() => []);
+    renderizarApp('/mesa/tk/pedidos');
+    await screen.findByText('Você ainda não fez pedidos nesta mesa.');
+
+    definirRespostaAck({
+      ok: false,
+      comandaEncerrada: true,
+      mensagem: 'Esta conta foi encerrada.',
+    });
+    [...socketsAbertos][0]!.conectar();
+
+    expect(await screen.findByRole('heading', { name: 'Conta encerrada' })).toBeInTheDocument();
+  });
+});
+
+describe('tempo real do cliente: itens', () => {
   it('atualiza o status quando a cozinha muda o item', async () => {
     let status: 'RECEBIDO' | 'EM_PREPARO' = 'RECEBIDO';
     abrir(() => pedidoCom(status));

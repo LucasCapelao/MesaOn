@@ -9,6 +9,7 @@ import {
   criarCardapioAdminRoutes,
   criarCardapioMesaRoutes,
 } from './modules/cardapio/cardapio.routes';
+import { criarContaMesaRoutes, criarContasGarcomRoutes } from './modules/contas/contas.routes';
 import { criarAcessoMesaRoutes } from './modules/mesas/acesso.routes';
 import { criarMesasAdminRoutes } from './modules/mesas/mesas.routes';
 import { criarPedidosMesaRoutes } from './modules/pedidos/pedidos.routes';
@@ -48,6 +49,7 @@ export function criarApp(container: Container) {
     criarPedidosMesaRoutes(container.pedidosService),
     criarCancelamentoMesaRoutes(container.preparoService),
     criarChamadosMesaRoutes(container.chamadosService),
+    criarContaMesaRoutes(container.contasService),
   );
   app.use('/api', criarPreparoRoutes(container.preparoService, container.autenticacao));
   app.use(
@@ -58,6 +60,14 @@ export function criarApp(container: Container) {
         preparo: container.preparoService,
         mesas: container.mesasService,
       },
+      container.autenticacao,
+    ),
+  );
+
+  app.use(
+    '/api',
+    criarContasGarcomRoutes(
+      { contas: container.contasService, preparo: container.preparoService },
       container.autenticacao,
     ),
   );

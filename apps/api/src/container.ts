@@ -8,6 +8,7 @@ import type { ChamadoRepository } from './modules/chamados/chamados.repository';
 import { criarChamadosService } from './modules/chamados/chamados.service';
 import { criarCardapioService } from './modules/cardapio/cardapio.service';
 import type { ComandaRepository } from './modules/contas/comandas.repository';
+import { criarContasService } from './modules/contas/contas.service';
 import { criarAcessoMesaService } from './modules/mesas/acesso.service';
 import type { MesaRepository } from './modules/mesas/mesas.repository';
 import { criarMesasService } from './modules/mesas/mesas.service';
@@ -35,10 +36,21 @@ export interface Configuracao {
   notificador?: Notificador;
   /** RF15 — LIMITE_ATRASO_MINUTOS */
   limiteAtrasoMinutos?: number;
+  /** RN11 — TAXA_SERVICO_PERCENTUAL */
+  taxaServicoPercentual?: number;
+  /** Relógio (RN12); os testes fixam a hora. */
+  agora?: () => Date;
 }
 
 export function criarContainer(repositorios: Repositorios, configuracao: Configuracao) {
-  const { tokens, urlWeb, notificador = notificadorNulo, limiteAtrasoMinutos = 20 } = configuracao;
+  const {
+    tokens,
+    urlWeb,
+    notificador = notificadorNulo,
+    limiteAtrasoMinutos = 20,
+    taxaServicoPercentual = 10,
+    agora,
+  } = configuracao;
   const authService = criarAuthService({ ...repositorios, tokens });
 
   return {
@@ -50,6 +62,12 @@ export function criarContainer(repositorios: Repositorios, configuracao: Configu
     pedidosService: criarPedidosService({ ...repositorios, notificador }),
     preparoService: criarPreparoService({ ...repositorios, notificador, limiteAtrasoMinutos }),
     chamadosService: criarChamadosService({ ...repositorios, notificador }),
+    contasService: criarContasService({
+      ...repositorios,
+      notificador,
+      taxaServicoPercentual,
+      agora,
+    }),
     autenticacao: criarMiddlewaresAutenticacao(authService),
   };
 }

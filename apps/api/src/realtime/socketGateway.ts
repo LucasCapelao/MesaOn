@@ -11,6 +11,7 @@ import { Server } from 'socket.io';
 import { z } from 'zod';
 import { ErroDominio } from '../errors';
 import type { AuthService, UsuarioAutenticado } from '../modules/auth/auth.service';
+import type { ComandaRepository } from '../modules/contas/comandas.repository';
 import { buscarMesaDoCliente } from '../modules/mesas/acesso.service';
 import type { MesaRepository } from '../modules/mesas/mesas.repository';
 import type { Notificador } from './notificador';
@@ -67,19 +68,30 @@ export function criarNotificadorSocket(io: ServidorSocket): Notificador {
     chamadoAtendido: (mesaId, evento) =>
       io.to([salas.garcons, salas.mesa(mesaId)]).emit(EVENTOS.CHAMADO_ATENDIDO, evento),
     mesaStatus: (evento) => io.to(salas.salao).emit(EVENTOS.MESA_STATUS, evento),
+    comandaEncerrada: (mesaId, evento) =>
+      io.to(salas.mesa(mesaId)).emit(EVENTOS.COMANDA_ENCERRADA, evento),
   };
 }
 
-const entrarMesaSchema = z.object({ token: z.string().min(1) });
+const entrarMesaSchema = z.object({
+  token: z.string().min(1),
+  comandaId: z.string().min(1).optional(),
+});
 
 /**
  * Autenticação e salas (docs/03, seção 4):
  * - funcionário envia o JWT em `auth.token` e entra nas salas do perfil;
- * - cliente conecta sem token e pede `entrar:mesa { token }`; o servidor valida e o põe em `mesa:{mesaId}`.
+ * - cliente conecta sem token e pede `entrar:mesa { token, comandaId? }`; o servidor valida e o
+ *   põe em `mesa:{mesaId}`. Se a comanda informada já foi encerrada (o cliente perdeu o
+ *   `comanda:encerrada` enquanto estava desconectado), responde `comandaEncerrada: true`.
  */
 export function configurarConexoes(
   io: ServidorSocket,
-  deps: { authService: AuthService; mesaRepository: MesaRepository },
+  deps: {
+    authService: AuthService;
+    mesaRepository: MesaRepository;
+    comandaRepository: ComandaRepository;
+  },
 ) {
   io.use(async (socket, next) => {
     const token: unknown = socket.handshake.auth?.token;
@@ -105,7 +117,15 @@ export function configurarConexoes(
         return;
       }
       try {
-        const mesa = await buscarMesaDoCliente(deps.mesaRepository, entrada.data.token);
+        const { token, comandaId } = entrada.data;
+        const mesa = await buscarMesaDoCliente(deps.mesaRepository, token);
+        if (comandaId) {
+          const atual = await deps.comandaRepository.buscarNaoEncerradaDaMesa(mesa.id);
+          if (atual?.id !== comandaId) {
+            responder({ ok: false, comandaEncerrada: true, mensagem: 'Esta conta foi encerrada.' });
+            return;
+          }
+        }
         for (const sala of socket.rooms) {
           if (sala.startsWith('mesa:')) void socket.leave(sala);
         }

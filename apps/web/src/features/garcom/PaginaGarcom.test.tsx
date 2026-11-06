@@ -8,8 +8,22 @@ const minutosAtras = (min: number) => new Date(Date.now() - min * 60_000).toISOS
 
 const painel: PainelGarcomDTO = {
   chamados: [
-    { id: 'ch-1', mesaNumero: 3, tipo: 'FECHAMENTO', status: 'ABERTO', criadoEm: minutosAtras(9) },
-    { id: 'ch-2', mesaNumero: 5, tipo: 'CHAMADO', status: 'ABERTO', criadoEm: minutosAtras(2) },
+    {
+      id: 'ch-1',
+      comandaId: 'c-3',
+      mesaNumero: 3,
+      tipo: 'FECHAMENTO',
+      status: 'ABERTO',
+      criadoEm: minutosAtras(9),
+    },
+    {
+      id: 'ch-2',
+      comandaId: 'c-5',
+      mesaNumero: 5,
+      tipo: 'CHAMADO',
+      status: 'ABERTO',
+      criadoEm: minutosAtras(2),
+    },
   ],
   itensProntos: [
     {
@@ -101,6 +115,38 @@ describe('PaginaGarcom (UC10–UC12)', () => {
     await waitFor(() =>
       expect(fetchFalso).toHaveBeenCalledWith(
         '/api/itens/it-1/entregar',
+        expect.objectContaining({ method: 'PATCH' }),
+      ),
+    );
+  });
+
+  it('o pedido de conta leva ao encerramento com a mesa e a comanda do chamado (UC13)', async () => {
+    abrir();
+
+    const link = await screen.findByRole('link', { name: 'Encerrar conta da mesa 3' });
+
+    expect(link).toHaveAttribute('href', '/garcom/encerrar?comanda=c-3&mesa=3');
+    expect(screen.getByRole('link', { name: 'Encerrar conta lendo o QR Code' })).toHaveAttribute(
+      'href',
+      '/garcom/encerrar',
+    );
+  });
+
+  it('registra a limpeza da mesa na aba Mesas (UC14)', async () => {
+    const fetchFalso = abrir({
+      'PATCH /api/mesas/m-8/liberar': {
+        status: 200,
+        corpo: { id: 'm-8', numero: 8, capacidade: 4, status: 'LIVRE' },
+      },
+    });
+
+    fireEvent.click(await screen.findByRole('tab', { name: /Mesas\s*1/ }));
+    const cartao = screen.getByRole('article', { name: 'Mesa 8 aguardando limpeza' });
+    fireEvent.click(within(cartao).getByRole('button', { name: 'Mesa limpa' }));
+
+    await waitFor(() =>
+      expect(fetchFalso).toHaveBeenCalledWith(
+        '/api/mesas/m-8/liberar',
         expect.objectContaining({ method: 'PATCH' }),
       ),
     );

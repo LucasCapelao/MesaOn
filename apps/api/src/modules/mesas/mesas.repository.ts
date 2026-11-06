@@ -25,6 +25,8 @@ export interface MesaRepository {
   buscarPorToken(token: string): Promise<Mesa | null>;
   criar(dados: { numero: number; capacidade: number }): Promise<Mesa>;
   atualizar(id: string, dados: DadosAtualizacaoMesa): Promise<Mesa>;
+  /** Muda o status só se a mesa ainda estiver em `de` (outro garçom pode ter mudado antes). */
+  atualizarStatus(id: string, de: StatusMesa, para: StatusMesa): Promise<Mesa | null>;
 }
 
 export const numeroEmUso = (numero: number) =>
@@ -58,6 +60,14 @@ export function criarMesaRepository(prisma: PrismaClient): MesaRepository {
           throw numeroEmUso(dados.numero);
         throw erro;
       }
+    },
+
+    async atualizarStatus(id, de, para) {
+      const { count } = await prisma.mesa.updateMany({
+        where: { id, status: de },
+        data: { status: para },
+      });
+      return count === 0 ? null : prisma.mesa.findUnique({ where: { id } });
     },
   };
 }

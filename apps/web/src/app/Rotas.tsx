@@ -14,8 +14,10 @@ import { RotaProtegida } from '../features/auth/RotaProtegida';
 import { LayoutMesa } from '../features/cliente/LayoutMesa';
 import { PaginaCardapioCliente } from '../features/cliente/PaginaCardapioCliente';
 import { PaginaCarrinho } from '../features/cliente/PaginaCarrinho';
+import { PaginaConta } from '../features/cliente/PaginaConta';
 import { PaginaItem } from '../features/cliente/PaginaItem';
 import { PaginaPedidos } from '../features/cliente/PaginaPedidos';
+import { PaginaEncerrarConta } from '../features/garcom/PaginaEncerrarConta';
 import { PaginaGarcom } from '../features/garcom/PaginaGarcom';
 import { PaginaPreparo } from '../features/preparo/PaginaPreparo';
 import { PaginaRecepcao } from '../features/recepcao/PaginaRecepcao';
@@ -41,10 +43,17 @@ export function Rotas() {
         <Route path="item/:produtoId" element={<PaginaItem />} />
         <Route path="carrinho" element={<PaginaCarrinho />} />
         <Route path="pedidos" element={<PaginaPedidos />} />
+        <Route path="conta" element={<PaginaConta />} />
       </Route>
 
       {area(PERFIS_POR_AREA.preparo, <Route path="/preparo" element={<PaginaPreparo />} />)}
-      {area(PERFIS_POR_AREA.garcom, <Route path="/garcom" element={<PaginaGarcom />} />)}
+      {area(
+        PERFIS_POR_AREA.garcom,
+        <>
+          <Route path="/garcom" element={<PaginaGarcom />} />
+          <Route path="/garcom/encerrar" element={<PaginaEncerrarConta />} />
+        </>,
+      )}
       {area(PERFIS_POR_AREA.recepcao, <Route path="/recepcao" element={<PaginaRecepcao />} />)}
       {area(
         PERFIS_POR_AREA.admin,

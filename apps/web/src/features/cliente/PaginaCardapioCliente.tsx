@@ -21,19 +21,22 @@ export function PaginaCardapioCliente() {
     <div className="min-h-dvh bg-white pb-28 text-tinta">
       <CabecalhoMesa
         acao={
-          <div className="flex items-center gap-1">
+          <div className="flex items-center text-sm whitespace-nowrap">
             <button
               type="button"
               disabled={chamadoAbertoId !== null || chamar.isPending}
               onClick={() =>
                 chamar.mutate(undefined, { onSuccess: (c) => definirChamadoAberto(c.id) })
               }
-              className="rounded-lg px-2 py-1 font-medium text-mesa-700 disabled:text-tinta-suave"
+              className="rounded-lg px-1.5 py-1 font-medium text-mesa-700 disabled:text-tinta-suave"
             >
               {chamadoAbertoId ? 'Garçom chamado' : 'Chamar garçom'}
             </button>
-            <Link to="pedidos" className="rounded-lg px-2 py-1 font-medium text-mesa-700">
-              Meus pedidos
+            <Link to="pedidos" className="rounded-lg px-1.5 py-1 font-medium text-mesa-700">
+              Pedidos
+            </Link>
+            <Link to="conta" className="rounded-lg px-1.5 py-1 font-medium text-mesa-700">
+              Conta
             </Link>
           </div>
         }
@@ -52,7 +55,7 @@ export function PaginaCardapioCliente() {
 
       {comandaStatus === StatusComanda.FECHAMENTO_SOLICITADO && (
         <p role="status" className="bg-mesa-50 px-4 py-3 text-sm text-mesa-800">
-          A conta desta mesa está em fechamento. Não é possível fazer novos pedidos.
+          Conta pedida: o garçom está a caminho. Não é possível fazer novos pedidos.
         </p>
       )}
 

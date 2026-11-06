@@ -1,7 +1,8 @@
-import type { StatusMesa } from '@mesaon/shared';
+import type { MesaResumoDTO, StatusMesa } from '@mesaon/shared';
 import { ROTULO_SETOR, ROTULO_STATUS_MESA, ROTULO_TIPO_CHAMADO, TipoChamado } from '@mesaon/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { Alerta } from '../../components/Alerta';
 import { Carregando } from '../../components/Carregando';
 import { prepararAudio, tocarAlerta, vibrar } from '../../lib/alertas';
@@ -13,6 +14,7 @@ import {
   CHAVE_PAINEL_GARCOM,
   useAtenderChamado,
   useEntregarItem,
+  useLiberarMesa,
   useMapaMesas,
   usePainelGarcom,
 } from './consultas';
@@ -29,7 +31,8 @@ const COR_MESA: Record<StatusMesa, string> = {
 
 const espera = (minutos: number) => (minutos < 1 ? 'agora' : `há ${minutos} min`);
 
-// UC10 — Receber notificações, UC11 — Atender chamado, UC12 — Confirmar entrega (RF16–RF19)
+// UC10 — Receber notificações, UC11 — Atender chamado, UC12 — Confirmar entrega (RF16–RF19),
+// UC14 — Liberar mesa (RF21); o encerramento da conta (UC13) fica em PaginaEncerrarConta
 export function PaginaGarcom() {
   const queryClient = useQueryClient();
   const painel = usePainelGarcom();
@@ -117,6 +120,13 @@ export function PaginaGarcom() {
         ))}
       </div>
 
+      <Link
+        to="/garcom/encerrar"
+        className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-center font-semibold text-stone-800"
+      >
+        Encerrar conta lendo o QR Code
+      </Link>
+
       {erroAcao && <Alerta>{mensagemDeErro(erroAcao)}</Alerta>}
 
       {painel.isPending ? (
@@ -153,9 +163,13 @@ export function PaginaGarcom() {
                   Atender
                 </button>
               ) : (
-                <p className="max-w-32 text-right text-sm text-stone-600">
-                  Cobre na mesa e encerre a conta
-                </p>
+                <Link
+                  to={`/garcom/encerrar?comanda=${encodeURIComponent(chamado.comandaId)}&mesa=${chamado.mesaNumero}`}
+                  aria-label={`Encerrar conta da mesa ${chamado.mesaNumero}`}
+                  className="rounded-lg bg-amber-700 px-4 py-3 text-center font-semibold text-white"
+                >
+                  Encerrar conta
+                </Link>
               )}
             </article>
           ))}
@@ -193,9 +207,44 @@ export function PaginaGarcom() {
           ))}
         </section>
       ) : (
-        <MapaMesas />
+        <>
+          <MesasParaLimpar mesas={painel.data.mesasAguardandoLimpeza} />
+          <MapaMesas />
+        </>
       )}
     </main>
+  );
+}
+
+/** UC14 — Liberar mesa: depois da limpeza, a mesa volta a ficar disponível (RN10). */
+function MesasParaLimpar({ mesas }: { mesas: MesaResumoDTO[] }) {
+  const liberar = useLiberarMesa();
+  if (mesas.length === 0) return null;
+
+  return (
+    <section aria-labelledby="titulo-limpeza" className="flex flex-col gap-2">
+      <h2 id="titulo-limpeza" className="font-semibold text-stone-900">
+        Aguardando limpeza
+      </h2>
+      {liberar.error && <Alerta>{mensagemDeErro(liberar.error)}</Alerta>}
+      {mesas.map((mesa) => (
+        <article
+          key={mesa.id}
+          aria-label={`Mesa ${mesa.numero} aguardando limpeza`}
+          className="flex items-center justify-between gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-red-200"
+        >
+          <p className="text-xl font-bold text-stone-900">Mesa {mesa.numero}</p>
+          <button
+            type="button"
+            disabled={liberar.isPending}
+            onClick={() => liberar.mutate(mesa.id)}
+            className="rounded-lg bg-amber-700 px-5 py-3 font-semibold text-white disabled:opacity-50"
+          >
+            Mesa limpa
+          </button>
+        </article>
+      ))}
+    </section>
   );
 }
 

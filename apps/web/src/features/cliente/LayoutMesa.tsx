@@ -10,19 +10,51 @@ import { CarrinhoProvider } from './carrinho/CarrinhoProvider';
 import { ChamadoContext } from './chamado';
 import { chavesMesa, useAcessoMesa } from './consultas';
 import { MesaContext } from './contextoMesa';
+import { contaFoiEncerrada, esquecerContaEncerrada, marcarContaEncerrada } from './sessaoMesa';
 import { BotaoMesa, TelaAviso } from './TelaAviso';
 
-// UC01 — Acessar mesa via QR Code (RF01, RN02, RN03)
+// UC01 — Acessar mesa via QR Code (RF01, RN02, RN03) e fim da sessão ao encerrar a conta (UC13)
 export function LayoutMesa() {
   const { token = '' } = useParams();
+  const queryClient = useQueryClient();
   const [nomeReserva, setNomeReserva] = useState<string>();
   const [chamadoAbertoId, definirChamadoAberto] = useState<string | null>(null);
-  const acesso = useAcessoMesa(token, nomeReserva);
-  // A cada (re)conexão, pede para entrar na sala da mesa; o servidor valida o token (RNF08).
+  const [encerrada, setEncerrada] = useState(() => contaFoiEncerrada(token));
+  const acesso = useAcessoMesa(token, nomeReserva, !encerrada);
+  const comandaId = acesso.data?.comanda.id;
+
+  const encerrarSessao = useCallback(() => {
+    marcarContaEncerrada(token);
+    setEncerrada(true);
+    definirChamadoAberto(null);
+    queryClient.removeQueries({ queryKey: chavesMesa.mesa(token) });
+  }, [token, queryClient]);
+
+  // A cada (re)conexão, pede para entrar na sala da mesa; o servidor valida o token (RNF08) e
+  // avisa se a comanda foi encerrada enquanto o celular estava desconectado.
   const entrarNaSala = useCallback(
-    (socket: SocketMesaOn) => void socket.emitWithAck('entrar:mesa', { token }),
-    [token],
+    async (socket: SocketMesaOn) => {
+      const resposta = await socket.emitWithAck('entrar:mesa', { token, comandaId });
+      if (!resposta.ok && resposta.comandaEncerrada) encerrarSessao();
+    },
+    [token, comandaId, encerrarSessao],
   );
+
+  if (encerrada) {
+    return (
+      <TelaAviso titulo="Conta encerrada">
+        <p>Obrigado pela visita! O pagamento foi registrado.</p>
+        <BotaoMesa
+          onClick={() => {
+            esquecerContaEncerrada(token);
+            setEncerrada(false);
+          }}
+        >
+          Começar novo atendimento
+        </BotaoMesa>
+      </TelaAviso>
+    );
+  }
 
   if (acesso.isPending) {
     return (
@@ -74,11 +106,14 @@ export function LayoutMesa() {
   return (
     <MesaContext.Provider value={dados}>
       <ChamadoContext.Provider value={{ chamadoAbertoId, definirChamadoAberto }}>
-        <SocketProvider aoConectar={entrarNaSala}>
+        <SocketProvider aoConectar={(socket) => void entrarNaSala(socket)}>
           <SincronizarMesa
             token={token}
             aoAtenderChamado={(id) => {
               if (id === chamadoAbertoId) definirChamadoAberto(null);
+            }}
+            aoEncerrarComanda={(id) => {
+              if (id === comandaId) encerrarSessao();
             }}
           />
           <CarrinhoProvider token={token}>
@@ -91,21 +126,26 @@ export function LayoutMesa() {
 }
 
 /**
- * Eventos da sala da mesa: `item:status` recarrega os pedidos (UC05, RF07) e
- * `chamado:atendido` encerra o aviso de "garçom chamado" (UC06, RN08).
+ * Eventos da sala da mesa: `item:status` recarrega pedidos e conta (UC05, RF07),
+ * `chamado:atendido` encerra o aviso de "garçom chamado" (UC06, RN08) e `comanda:encerrada`
+ * termina a sessão (UC13).
  */
 function SincronizarMesa({
   token,
   aoAtenderChamado,
+  aoEncerrarComanda,
 }: {
   token: string;
   aoAtenderChamado(chamadoId: string): void;
+  aoEncerrarComanda(comandaId: string): void;
 }) {
   const queryClient = useQueryClient();
   useEvento('item:status', () => {
     void queryClient.invalidateQueries({ queryKey: chavesMesa.pedidos(token) });
+    void queryClient.invalidateQueries({ queryKey: chavesMesa.conta(token) });
   });
   useEvento('chamado:atendido', ({ chamadoId }) => aoAtenderChamado(chamadoId));
+  useEvento('comanda:encerrada', ({ comandaId }) => aoEncerrarComanda(comandaId));
   return null;
 }
 

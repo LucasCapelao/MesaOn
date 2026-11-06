@@ -70,12 +70,20 @@ export const EVENTOS_CLIENTE = {
   ENTRAR_MESA: 'entrar:mesa',
 } as const;
 
-export type RespostaEntrarMesa = { ok: true } | { ok: false; mensagem: string };
+/**
+ * `comandaEncerrada`: a comanda informada já não é a da mesa (foi encerrada enquanto o
+ * cliente estava desconectado) — o app encerra a sessão, como no `comanda:encerrada`.
+ */
+export type RespostaEntrarMesa =
+  { ok: true } | { ok: false; mensagem: string; comandaEncerrada?: boolean };
 
 export interface EventosCliente {
-  /** O cliente da mesa pede para entrar na sala `mesa:{mesaId}`; o servidor valida o token. */
+  /**
+   * O cliente da mesa pede para entrar na sala `mesa:{mesaId}`; o servidor valida o token e,
+   * se vier `comandaId`, confere se ela ainda é a comanda aberta da mesa.
+   */
   'entrar:mesa': (
-    dados: { token: string },
+    dados: { token: string; comandaId?: string },
     responder: (resposta: RespostaEntrarMesa) => void,
   ) => void;
 }

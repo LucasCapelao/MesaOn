@@ -7,3 +7,4 @@ export * from './mesas';
 export * from './pedidos';
 export * from './preparo';
 export * from './mesasConsulta';
+export * from './contas';

@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useReducer, type ReactNode } from 'react';
-import { reduzirCarrinho, type ItemCarrinho } from './carrinho';
+import { chaveCarrinhoSalvo as chaveStorage, reduzirCarrinho, type ItemCarrinho } from './carrinho';
 import { CarrinhoContext } from './contexto';
-
-const chaveStorage = (token: string) => `mesaon:carrinho:${token}`;
 
 function lerCarrinhoSalvo(token: string): ItemCarrinho[] {
   try {

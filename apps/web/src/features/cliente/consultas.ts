@@ -32,12 +32,21 @@ export function useCardapio(token: string) {
   });
 }
 
-/** UC05. Até o tempo real (Fase 5), atualiza a cada 15 s e ao voltar para a aba. */
+/** UC05. Atualizado pelos eventos `item:status` da sala da mesa (ver LayoutMesa). */
 export function usePedidos(token: string) {
   return useQuery({
     queryKey: chavesMesa.pedidos(token),
     queryFn: () => api<PedidoDTO[]>(`${base(token)}/pedidos`),
-    refetchInterval: 15_000,
+  });
+}
+
+/** RF08, RN05: cancelar item enquanto Recebido. */
+export function useCancelarItem(token: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (itemId: string) =>
+      api<void>(`${base(token)}/itens/${encodeURIComponent(itemId)}`, { metodo: 'DELETE' }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: chavesMesa.pedidos(token) }),
   });
 }
 

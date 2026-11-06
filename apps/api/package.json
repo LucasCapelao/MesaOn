@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate && tsx prisma/gerar-enums.ts",
-    "db:migrate": "prisma migrate dev",
+    "db:migrate": "prisma migrate dev && npm run db:generate",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio"
   },
@@ -32,6 +32,7 @@
     "@types/qrcode": "^1.5.6",
     "@types/supertest": "^7.2.1",
     "prisma": "^7.10.1",
+    "socket.io-client": "^4.8.4",
     "supertest": "^7.3.1",
     "tsx": "^4.23.15"
   }

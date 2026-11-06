@@ -11,6 +11,7 @@ import {
 import { criarAcessoMesaRoutes } from './modules/mesas/acesso.routes';
 import { criarMesasAdminRoutes } from './modules/mesas/mesas.routes';
 import { criarPedidosMesaRoutes } from './modules/pedidos/pedidos.routes';
+import { criarCancelamentoMesaRoutes, criarPreparoRoutes } from './modules/pedidos/preparo.routes';
 import { criarUsuariosRoutes } from './modules/usuarios/usuarios.routes';
 
 export function criarApp(container: Container) {
@@ -44,7 +45,9 @@ export function criarApp(container: Container) {
     criarAcessoMesaRoutes(container.acessoMesaService),
     criarCardapioMesaRoutes(container.cardapioService),
     criarPedidosMesaRoutes(container.pedidosService),
+    criarCancelamentoMesaRoutes(container.preparoService),
   );
+  app.use('/api', criarPreparoRoutes(container.preparoService, container.autenticacao));
 
   app.use('/api', rotaNaoEncontrada);
   app.use(tratarErros);

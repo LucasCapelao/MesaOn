@@ -1,9 +1,13 @@
-import { useState, type FormEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useState, type FormEvent } from 'react';
 import { Outlet, useParams } from 'react-router';
 import { ErroApi } from '../../lib/api';
+import type { SocketMesaOn } from '../../lib/socket';
+import { useEvento } from '../tempoReal/contexto';
+import { SocketProvider } from '../tempoReal/SocketProvider';
 import { mensagemDeErro } from '../../lib/erros';
 import { CarrinhoProvider } from './carrinho/CarrinhoProvider';
-import { useAcessoMesa } from './consultas';
+import { chavesMesa, useAcessoMesa } from './consultas';
 import { MesaContext } from './contextoMesa';
 import { BotaoMesa, TelaAviso } from './TelaAviso';
 
@@ -12,6 +16,11 @@ export function LayoutMesa() {
   const { token = '' } = useParams();
   const [nomeReserva, setNomeReserva] = useState<string>();
   const acesso = useAcessoMesa(token, nomeReserva);
+  // A cada (re)conexão, pede para entrar na sala da mesa; o servidor valida o token (RNF08).
+  const entrarNaSala = useCallback(
+    (socket: SocketMesaOn) => void socket.emitWithAck('entrar:mesa', { token }),
+    [token],
+  );
 
   if (acesso.isPending) {
     return (
@@ -62,11 +71,23 @@ export function LayoutMesa() {
 
   return (
     <MesaContext.Provider value={dados}>
-      <CarrinhoProvider token={token}>
-        <Outlet />
-      </CarrinhoProvider>
+      <SocketProvider aoConectar={entrarNaSala}>
+        <SincronizarPedidos token={token} />
+        <CarrinhoProvider token={token}>
+          <Outlet />
+        </CarrinhoProvider>
+      </SocketProvider>
     </MesaContext.Provider>
   );
+}
+
+/** UC05/RF07: status dos itens em tempo real — cada `item:status` recarrega os pedidos da mesa. */
+function SincronizarPedidos({ token }: { token: string }) {
+  const queryClient = useQueryClient();
+  useEvento('item:status', () => {
+    void queryClient.invalidateQueries({ queryKey: chavesMesa.pedidos(token) });
+  });
+  return null;
 }
 
 // UC01-A2 — mesa reservada: confere o nome da reserva.

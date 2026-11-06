@@ -1,6 +1,8 @@
 import { ROTULO_PERFIL } from '@mesaon/shared';
 import { Outlet } from 'react-router';
 import { useAuth } from '../features/auth/useAuth';
+import { SocketProvider } from '../features/tempoReal/SocketProvider';
+import { lerToken } from '../lib/sessao';
 
 /** Cabeçalho comum das telas de funcionário, com o usuário logado e o botão Sair. */
 export function LayoutFuncionario() {
@@ -26,7 +28,10 @@ export function LayoutFuncionario() {
           </div>
         )}
       </header>
-      <Outlet />
+      {/* Conexão em tempo real do funcionário: entra nas salas do perfil (docs/06). */}
+      <SocketProvider token={lerToken() ?? undefined}>
+        <Outlet />
+      </SocketProvider>
     </div>
   );
 }

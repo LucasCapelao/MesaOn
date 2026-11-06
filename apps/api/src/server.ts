@@ -10,22 +10,36 @@ import { criarMesaRepository } from './modules/mesas/mesas.repository';
 import { criarPedidoRepository } from './modules/pedidos/pedidos.repository';
 import { criarReservaRepository } from './modules/reservas/reservas.repository';
 import { criarUsuarioRepository } from './modules/usuarios/usuarios.repository';
-import { criarSocketServer } from './realtime/socketServer';
+import {
+  configurarConexoes,
+  criarNotificadorSocket,
+  criarSocketServer,
+} from './realtime/socketGateway';
 
-const container = criarContainer(
-  {
-    usuarioRepository: criarUsuarioRepository(prisma),
-    cardapioRepository: criarCardapioRepository(prisma),
-    mesaRepository: criarMesaRepository(prisma),
-    comandaRepository: criarComandaRepository(prisma),
-    reservaRepository: criarReservaRepository(prisma),
-    pedidoRepository: criarPedidoRepository(prisma),
-  },
-  { tokens: criarServicoTokens(env.JWT_SECRET, env.JWT_EXPIRES_IN), urlWeb: env.WEB_URL },
-);
+const httpServer = createServer();
+const io = criarSocketServer(httpServer, env.WEB_URL);
 
-const httpServer = createServer(criarApp(container));
-criarSocketServer(httpServer);
+const repositorios = {
+  usuarioRepository: criarUsuarioRepository(prisma),
+  cardapioRepository: criarCardapioRepository(prisma),
+  mesaRepository: criarMesaRepository(prisma),
+  comandaRepository: criarComandaRepository(prisma),
+  reservaRepository: criarReservaRepository(prisma),
+  pedidoRepository: criarPedidoRepository(prisma),
+};
+
+const container = criarContainer(repositorios, {
+  tokens: criarServicoTokens(env.JWT_SECRET, env.JWT_EXPIRES_IN),
+  urlWeb: env.WEB_URL,
+  notificador: criarNotificadorSocket(io),
+  limiteAtrasoMinutos: env.LIMITE_ATRASO_MINUTOS,
+});
+
+configurarConexoes(io, {
+  authService: container.authService,
+  mesaRepository: repositorios.mesaRepository,
+});
+httpServer.on('request', criarApp(container));
 
 httpServer.listen(env.API_PORT, () => {
   console.log(`API do MesaOn ouvindo em http://localhost:${env.API_PORT}`);

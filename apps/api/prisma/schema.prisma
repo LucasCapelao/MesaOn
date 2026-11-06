@@ -173,6 +173,8 @@ model ItemPedido {
   removidos         String[] // nomes dos ingredientes removidos
   adicionais        Json // [{ nome, precoCentavos }]
   observacao        String?
+  /// Posição do item no pedido (ordem do carrinho); o id é UUID aleatório e não serve para ordenar.
+  ordem             Int          @default(0)
   status            StatusItem   @default(RECEBIDO)
   atualizadoEm      DateTime     @updatedAt
   entreguePorId     String?

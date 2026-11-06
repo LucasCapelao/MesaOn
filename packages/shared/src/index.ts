@@ -5,5 +5,6 @@ export * from './dtos';
 export * from './perfis';
 export * from './rotulos';
 export * from './precos';
+export * from './transicoes';
 
 export const NOME_SISTEMA = 'MesaOn';

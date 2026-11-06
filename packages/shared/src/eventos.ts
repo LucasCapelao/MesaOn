@@ -64,3 +64,18 @@ export interface EventosServidor {
   'mesa:status': (payload: MesaStatusEvento) => void;
   'comanda:encerrada': (payload: ComandaEncerradaEvento) => void;
 }
+
+/** Eventos enviados pelo cliente ao servidor. */
+export const EVENTOS_CLIENTE = {
+  ENTRAR_MESA: 'entrar:mesa',
+} as const;
+
+export type RespostaEntrarMesa = { ok: true } | { ok: false; mensagem: string };
+
+export interface EventosCliente {
+  /** O cliente da mesa pede para entrar na sala `mesa:{mesaId}`; o servidor valida o token. */
+  'entrar:mesa': (
+    dados: { token: string },
+    responder: (resposta: RespostaEntrarMesa) => void,
+  ) => void;
+}

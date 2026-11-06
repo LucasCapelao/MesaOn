@@ -5,3 +5,4 @@ export * from './usuarios';
 export * from './cardapio';
 export * from './mesas';
 export * from './pedidos';
+export * from './preparo';

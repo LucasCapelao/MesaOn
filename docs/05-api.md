@@ -19,7 +19,7 @@ Legenda de acesso: **Mesa** = rota pública validada pelo `token` da mesa · dem
 | GET | `/mesas/{token}/cardapio` | Mesa | `{ mesaNumero, categorias[] }`: categorias não vazias, em ordem, com produtos (inclusive indisponíveis, sinalizados), ingredientes e adicionais. Mesa inativa → 404; aguardando limpeza → 409 (RN03) | UC02 |
 | POST | `/mesas/{token}/pedidos` | Mesa | `{ itens: [{ produtoId, quantidade, removidos[], adicionaisIds[], observacao }] }` → 201 com o pedido (`itens[]` com `nomeProduto`, `setorPreparo`, `precoUnitCentavos` congelado, `removidos`, `adicionais: [{ nome, precoCentavos }]`, `status: RECEBIDO`). `removidos` são **nomes** de ingredientes removíveis. | UC03, UC04 · RN04, RN07, RNF10 |
 | GET | `/mesas/{token}/pedidos` | Mesa | Pedidos da comanda atual (mais antigo primeiro) com status dos itens; `[]` se não houver comanda aberta | UC05 |
-| DELETE | `/mesas/{token}/itens/{itemId}` | Mesa | Cancela item (só RECEBIDO) | UC05 · RN05 |
+| DELETE | `/mesas/{token}/itens/{itemId}` | Mesa | Cancela item (só RECEBIDO) → 204. Item de outra mesa → 404 `ITEM_NAO_ENCONTRADO` (RNF08). Publica `item:status`. | UC05 · RN05 |
 | POST | `/mesas/{token}/chamados` | Mesa | Chama o garçom | UC06 · RN08 |
 | GET | `/mesas/{token}/conta` | Mesa | Itens, subtotal, taxa, total | UC07 · RN11 |
 | POST | `/mesas/{token}/fechamento` | Mesa | Solicita fechamento | UC08 · RN04, RN08 |
@@ -28,8 +28,8 @@ Legenda de acesso: **Mesa** = rota pública validada pelo `token` da mesa · dem
 
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
-| GET | `/preparo/itens?setor=COZINHA\|BAR` | COZINHA, BAR, ADMIN | Itens RECEBIDO/EM_PREPARO/PRONTO do setor, por ordem de chegada |
-| PATCH | `/itens/{id}/status` | COZINHA, BAR | `{ status: "EM_PREPARO" \| "PRONTO" }` · RN06 |
+| GET | `/preparo/itens?setor=COZINHA\|BAR` | COZINHA, BAR, ADMIN | `{ limiteAtrasoMinutos, itens: ItemPreparoDTO[] }`: itens RECEBIDO/EM_PREPARO/PRONTO do setor, por ordem de chegada (e ordem no pedido). Qualquer um dos três perfis consulta os dois setores (UC09-A1). |
+| PATCH | `/itens/{id}/status` | COZINHA, BAR | `{ status: "EM_PREPARO" \| "PRONTO" }` · RN06 · só itens do próprio setor (senão 403). Se outro terminal alterou antes → 409 `TRANSICAO_INVALIDA` (UC09-E1). Publica `item:status` e, em PRONTO, `notificacao:item-pronto`. |
 
 ## Garçom (UC10–UC14)
 
@@ -89,4 +89,5 @@ Legenda de acesso: **Mesa** = rota pública validada pelo `token` da mesa · dem
 | 409 | `NUMERO_MESA_EM_USO` | Número de mesa repetido |
 | 409 | `MESA_EM_USO` | Desativar mesa que não está LIVRE |
 | 409 | `MESA_EM_LIMPEZA` | Também em `GET /mesas/{token}/cardapio` (RN03) |
+| 404 | `ITEM_NAO_ENCONTRADO` | Item inexistente ou de outra mesa |
 | 500 | `ERRO_INTERNO` | Erro inesperado |

@@ -1,0 +1,156 @@
+import { EVENTOS, Perfil, SetorPreparo, StatusItem, StatusMesa } from '@mesaon/shared';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { io as conectar, type Socket } from 'socket.io-client';
+import { afterEach, describe, expect, it } from 'vitest';
+import { criarContainer } from '../container';
+import { bearer, criarRepositoriosEmMemoria, novoUsuario, tokensTeste } from '../testes/fakes';
+import { novaMesa } from '../testes/mesasEmMemoria';
+import {
+  configurarConexoes,
+  criarNotificadorSocket,
+  criarSocketServer,
+  salasDoPerfil,
+} from './socketGateway';
+
+const usuarios = {
+  cozinha: novoUsuario({ perfil: Perfil.COZINHA }),
+  bar: novoUsuario({ perfil: Perfil.BAR }),
+  garcom: novoUsuario({ perfil: Perfil.GARCOM }),
+};
+
+const abertos: { fechar(): void }[] = [];
+afterEach(() => abertos.splice(0).forEach((r) => r.fechar()));
+
+async function iniciar() {
+  const { repositorios } = criarRepositoriosEmMemoria({
+    usuarios: Object.values(usuarios),
+    mesas: [novaMesa({ numero: 1, token: 'tk-1' }), novaMesa({ numero: 2, token: 'tk-2' })],
+  });
+  const httpServer = createServer();
+  const io = criarSocketServer(httpServer, '*');
+  const notificador = criarNotificadorSocket(io);
+  const container = criarContainer(repositorios, {
+    tokens: tokensTeste,
+    urlWeb: 'http://x',
+    notificador,
+  });
+  configurarConexoes(io, {
+    authService: container.authService,
+    mesaRepository: repositorios.mesaRepository,
+  });
+  await new Promise<void>((ok) => httpServer.listen(0, ok));
+  const url = `http://localhost:${(httpServer.address() as AddressInfo).port}`;
+  const clientes: Socket[] = [];
+  abertos.push({
+    fechar: () => {
+      clientes.forEach((c) => c.disconnect());
+      void io.close();
+    },
+  });
+
+  async function cliente(auth?: { token: string }) {
+    const socket = conectar(url, { auth, transports: ['websocket'], reconnection: false });
+    clientes.push(socket);
+    await new Promise<void>((ok, falha) => {
+      socket.once('connect', ok);
+      socket.once('connect_error', falha);
+    });
+    return socket;
+  }
+
+  return { notificador, cliente, url };
+}
+
+/** Coleta eventos de um socket por um instante (para afirmar o que chegou e o que não chegou). */
+function coletar(socket: Socket, evento: string) {
+  const recebidos: unknown[] = [];
+  socket.on(evento, (payload: unknown) => recebidos.push(payload));
+  return recebidos;
+}
+const esperar = (ms = 60) => new Promise((ok) => setTimeout(ok, ms));
+
+describe('salasDoPerfil', () => {
+  it.each([
+    [Perfil.COZINHA, ['setor:COZINHA']],
+    [Perfil.BAR, ['setor:BAR']],
+    [Perfil.GARCOM, ['garcons', 'salao']],
+    [Perfil.RECEPCAO, ['salao']],
+    [Perfil.ADMIN, ['setor:COZINHA', 'setor:BAR', 'salao']],
+  ])('%s → %j', (perfil, esperado) => {
+    expect(salasDoPerfil(perfil)).toEqual(esperado);
+  });
+});
+
+describe('SocketGateway (docs/06)', () => {
+  it('cada setor recebe só o seu pedido:criado', async () => {
+    const { notificador, cliente } = await iniciar();
+    const cozinha = await cliente({ token: (await bearer(usuarios.cozinha)).slice(7) });
+    const bar = await cliente({ token: (await bearer(usuarios.bar)).slice(7) });
+    const daCozinha = coletar(cozinha, EVENTOS.PEDIDO_CRIADO);
+    const doBar = coletar(bar, EVENTOS.PEDIDO_CRIADO);
+
+    notificador.pedidoCriado(SetorPreparo.COZINHA, {
+      pedidoId: 'p',
+      mesaNumero: 1,
+      criadoEm: '',
+      itens: [],
+    });
+    await esperar();
+
+    expect(daCozinha).toHaveLength(1);
+    expect(doBar).toHaveLength(0);
+  });
+
+  it('cliente entra na sala da própria mesa e recebe item:status só dela', async () => {
+    const { notificador, cliente } = await iniciar();
+    const mesa1 = await cliente();
+    const mesa2 = await cliente();
+    expect(await mesa1.emitWithAck('entrar:mesa', { token: 'tk-1' })).toEqual({ ok: true });
+    expect(await mesa2.emitWithAck('entrar:mesa', { token: 'tk-2' })).toEqual({ ok: true });
+    const daMesa1 = coletar(mesa1, EVENTOS.ITEM_STATUS);
+    const daMesa2 = coletar(mesa2, EVENTOS.ITEM_STATUS);
+
+    notificador.itemStatus(
+      { mesaId: 'mesa-1', setor: SetorPreparo.COZINHA },
+      { itemId: 'i', status: StatusItem.PRONTO, atualizadoEm: '' },
+    );
+    await esperar();
+
+    expect(daMesa1).toEqual([{ itemId: 'i', status: 'PRONTO', atualizadoEm: '' }]);
+    expect(daMesa2).toEqual([]);
+  });
+
+  it('token de mesa inválido é recusado no entrar:mesa', async () => {
+    const { cliente } = await iniciar();
+    const socket = await cliente();
+
+    expect(await socket.emitWithAck('entrar:mesa', { token: 'nao-existe' })).toEqual({
+      ok: false,
+      mensagem: 'QR Code inválido. Chame um atendente.',
+    });
+  });
+
+  it('garçom recebe item pronto e mudança de mesa; cozinha não', async () => {
+    const { notificador, cliente } = await iniciar();
+    const garcom = await cliente({ token: (await bearer(usuarios.garcom)).slice(7) });
+    const cozinha = await cliente({ token: (await bearer(usuarios.cozinha)).slice(7) });
+    const prontos = coletar(garcom, EVENTOS.ITEM_PRONTO);
+    const mesas = coletar(garcom, EVENTOS.MESA_STATUS);
+    const naCozinha = coletar(cozinha, EVENTOS.ITEM_PRONTO);
+
+    notificador.itemPronto({ itemId: 'i', mesaNumero: 1, nomeProduto: 'Risoto', quantidade: 1 });
+    notificador.mesaStatus({ mesaId: 'mesa-1', numero: 1, status: StatusMesa.OCUPADA });
+    await esperar();
+
+    expect(prontos).toHaveLength(1);
+    expect(mesas).toHaveLength(1);
+    expect(naCozinha).toHaveLength(0);
+  });
+
+  it('JWT inválido no handshake é recusado', async () => {
+    const { cliente } = await iniciar();
+
+    await expect(cliente({ token: 'jwt-falso' })).rejects.toThrow('NAO_AUTENTICADO');
+  });
+});

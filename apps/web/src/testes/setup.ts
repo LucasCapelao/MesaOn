@@ -2,6 +2,10 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 import { salvarToken } from '../lib/sessao';
+import { criarSocketFalso, socketsAbertos } from './socketFalso';
+
+// Nada de conexões Socket.IO reais nos testes: o app recebe um socket falso controlável.
+vi.mock('../lib/socket', () => ({ conectarSocket: (token?: string) => criarSocketFalso(token) }));
 
 /**
  * O Node 25 expõe um `localStorage` global próprio que, sem `--localstorage-file`, não tem
@@ -36,5 +40,6 @@ afterEach(() => {
   cleanup();
   salvarToken(null);
   storage.clear();
+  socketsAbertos.clear();
   vi.unstubAllGlobals();
 });

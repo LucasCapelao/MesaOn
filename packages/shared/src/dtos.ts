@@ -125,3 +125,10 @@ export interface ItemPreparoDTO {
   criadoEm: string;
   atualizadoEm: string;
 }
+
+/** Resposta de GET /preparo/itens. */
+export interface FilaPreparoDTO {
+  /** RF15: itens esperando mais que isso são destacados. */
+  limiteAtrasoMinutos: number;
+  itens: ItemPreparoDTO[];
+}

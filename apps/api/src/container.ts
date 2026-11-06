@@ -11,6 +11,7 @@ import type { MesaRepository } from './modules/mesas/mesas.repository';
 import { criarMesasService } from './modules/mesas/mesas.service';
 import type { PedidoRepository } from './modules/pedidos/pedidos.repository';
 import { criarPedidosService } from './modules/pedidos/pedidos.service';
+import { criarPreparoService } from './modules/pedidos/preparo.service';
 import type { ReservaRepository } from './modules/reservas/reservas.repository';
 import type { UsuarioRepository } from './modules/usuarios/usuarios.repository';
 import { criarUsuariosService } from './modules/usuarios/usuarios.service';
@@ -29,10 +30,12 @@ export interface Configuracao {
   tokens: ServicoTokens;
   urlWeb: string;
   notificador?: Notificador;
+  /** RF15 — LIMITE_ATRASO_MINUTOS */
+  limiteAtrasoMinutos?: number;
 }
 
 export function criarContainer(repositorios: Repositorios, configuracao: Configuracao) {
-  const { tokens, urlWeb, notificador = notificadorNulo } = configuracao;
+  const { tokens, urlWeb, notificador = notificadorNulo, limiteAtrasoMinutos = 20 } = configuracao;
   const authService = criarAuthService({ ...repositorios, tokens });
 
   return {
@@ -42,6 +45,7 @@ export function criarContainer(repositorios: Repositorios, configuracao: Configu
     mesasService: criarMesasService({ ...repositorios, urlWeb }),
     acessoMesaService: criarAcessoMesaService({ ...repositorios, notificador }),
     pedidosService: criarPedidosService({ ...repositorios, notificador }),
+    preparoService: criarPreparoService({ ...repositorios, notificador, limiteAtrasoMinutos }),
     autenticacao: criarMiddlewaresAutenticacao(authService),
   };
 }

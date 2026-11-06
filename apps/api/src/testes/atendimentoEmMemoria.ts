@@ -1,9 +1,25 @@
-import { StatusComanda, StatusItem, StatusMesa, StatusReserva } from '@mesaon/shared';
-import type { MesaStatusEvento, PedidoCriadoEvento, SetorPreparo } from '@mesaon/shared';
+import {
+  STATUS_PREPARO,
+  StatusComanda,
+  StatusItem,
+  StatusMesa,
+  StatusReserva,
+} from '@mesaon/shared';
+import type {
+  ItemProntoEvento,
+  ItemStatusEvento,
+  MesaStatusEvento,
+  PedidoCriadoEvento,
+  SetorPreparo,
+} from '@mesaon/shared';
 import type { Notificador } from '../realtime/notificador';
 import type { Comanda, ComandaRepository } from '../modules/contas/comandas.repository';
 import type { Mesa } from '../modules/mesas/mesas.repository';
-import type { Pedido, PedidoRepository } from '../modules/pedidos/pedidos.repository';
+import type {
+  ItemComContexto,
+  Pedido,
+  PedidoRepository,
+} from '../modules/pedidos/pedidos.repository';
 import type { ReservaRepository } from '../modules/reservas/reservas.repository';
 
 export interface ReservaEmMemoria {
@@ -60,6 +76,24 @@ export function criarAtendimentoEmMemoria(
         .sort((a, b) => a.dataHora.getTime() - b.dataHora.getTime())[0] ?? null,
   };
 
+  function comContexto(pedido: Pedido & { comandaId: string }, itemId: string): ItemComContexto {
+    const item = pedido.itens.find((i) => i.id === itemId)!;
+    const comanda = comandas.get(pedido.comandaId)!;
+    const mesa = mesas.get(comanda.mesaId)!;
+    return structuredClone({
+      ...item,
+      pedidoId: pedido.id,
+      pedidoCriadoEm: pedido.criadoEm,
+      comandaId: comanda.id,
+      comandaStatus: comanda.status,
+      mesaId: mesa.id,
+      mesaNumero: mesa.numero,
+    });
+  }
+
+  const pedidoDoItem = (itemId: string) =>
+    [...pedidos.values()].find((p) => p.itens.some((i) => i.id === itemId));
+
   const pedidoRepository: PedidoRepository = {
     async registrar(comandaId, itens) {
       if (comandas.get(comandaId)?.status !== StatusComanda.ABERTA) return null;
@@ -82,6 +116,33 @@ export function criarAtendimentoEmMemoria(
       [...pedidos.values()]
         .filter((p) => p.comandaId === comandaId)
         .sort((a, b) => a.criadoEm.getTime() - b.criadoEm.getTime()),
+
+    listarParaPreparo: async (setor) =>
+      [...pedidos.values()]
+        .sort((a, b) => a.criadoEm.getTime() - b.criadoEm.getTime())
+        .flatMap((p) =>
+          p.itens
+            .filter(
+              (i) =>
+                i.setorPreparo === setor &&
+                (STATUS_PREPARO as readonly StatusItem[]).includes(i.status),
+            )
+            .map((i) => comContexto(p, i.id)),
+        ),
+
+    async buscarItem(id) {
+      const pedido = pedidoDoItem(id);
+      return pedido ? comContexto(pedido, id) : null;
+    },
+
+    async atualizarStatusItem(id, de, para) {
+      const pedido = pedidoDoItem(id);
+      const item = pedido?.itens.find((i) => i.id === id);
+      if (!pedido || item?.status !== de) return null;
+      item.status = para;
+      item.atualizadoEm = agora();
+      return comContexto(pedido, id);
+    },
   };
 
   return { comandaRepository, reservaRepository, pedidoRepository, comandas, reservas, pedidos };
@@ -91,10 +152,17 @@ export function criarAtendimentoEmMemoria(
 export function criarNotificadorEspiao() {
   const eventos = {
     pedidoCriado: [] as { setor: SetorPreparo; evento: PedidoCriadoEvento }[],
+    itemStatus: [] as {
+      destino: { mesaId: string; setor: SetorPreparo };
+      evento: ItemStatusEvento;
+    }[],
+    itemPronto: [] as ItemProntoEvento[],
     mesaStatus: [] as MesaStatusEvento[],
   };
   const notificador: Notificador = {
     pedidoCriado: (setor, evento) => eventos.pedidoCriado.push({ setor, evento }),
+    itemStatus: (destino, evento) => eventos.itemStatus.push({ destino, evento }),
+    itemPronto: (evento) => eventos.itemPronto.push(evento),
     mesaStatus: (evento) => eventos.mesaStatus.push(evento),
   };
   return { notificador, eventos };

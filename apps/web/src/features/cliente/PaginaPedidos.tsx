@@ -1,10 +1,16 @@
-import { ROTULO_STATUS_ITEM, type StatusItem } from '@mesaon/shared';
+import {
+  ROTULO_STATUS_ITEM,
+  StatusItem,
+  podeTransicionarItem,
+  type ItemPedidoDTO,
+} from '@mesaon/shared';
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Carregando } from '../../components/Carregando';
 import { mensagemDeErro } from '../../lib/erros';
 import { resumoPersonalizacao } from './carrinho/carrinho';
 import { CabecalhoMesa } from './CabecalhoMesa';
-import { usePedidos } from './consultas';
+import { useCancelarItem, usePedidos } from './consultas';
 import { useMesa } from './contextoMesa';
 
 const COR_STATUS: Record<StatusItem, string> = {
@@ -22,6 +28,7 @@ const hora = (iso: string) =>
 export function PaginaPedidos() {
   const { token } = useMesa();
   const pedidos = usePedidos(token);
+  const cancelar = useCancelarItem(token);
   const location = useLocation();
   const acabouDeEnviar = (location.state as { pedidoEnviado?: boolean } | null)?.pedidoEnviado;
 
@@ -33,6 +40,15 @@ export function PaginaPedidos() {
         {acabouDeEnviar && (
           <p role="status" className="rounded-xl bg-mesa-50 px-4 py-3 text-mesa-800">
             Pedido enviado. Acompanhe aqui o preparo de cada item.
+          </p>
+        )}
+
+        {cancelar.error && (
+          <p
+            role="alert"
+            className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          >
+            {mensagemDeErro(cancelar.error)}
           </p>
         )}
 
@@ -63,6 +79,13 @@ export function PaginaPedidos() {
                           {item.quantidade}× {item.nomeProduto}
                         </p>
                         {resumo && <p className="text-sm text-tinta-suave">{resumo}</p>}
+                        {podeTransicionarItem(item.status, StatusItem.CANCELADO) && (
+                          <CancelarItem
+                            item={item}
+                            ocupado={cancelar.isPending}
+                            aoConfirmar={() => cancelar.mutate(item.id)}
+                          />
+                        )}
                       </div>
                       <span
                         className={`shrink-0 rounded-full px-3 py-1 text-sm font-medium ${COR_STATUS[item.status]}`}
@@ -77,6 +100,59 @@ export function PaginaPedidos() {
           ))
         )}
       </main>
+    </div>
+  );
+}
+
+/** RN05: só enquanto Recebido. Pede confirmação antes de cancelar. */
+function CancelarItem({
+  item,
+  ocupado,
+  aoConfirmar,
+}: {
+  item: ItemPedidoDTO;
+  ocupado: boolean;
+  aoConfirmar(): void;
+}) {
+  const [confirmando, setConfirmando] = useState(false);
+  const botao = 'mt-1 rounded-lg py-1 text-sm font-medium disabled:opacity-50';
+
+  if (!confirmando) {
+    return (
+      <button
+        type="button"
+        className={`${botao} text-red-700`}
+        onClick={() => setConfirmando(true)}
+      >
+        Cancelar item
+      </button>
+    );
+  }
+  return (
+    <div
+      className="mt-1 flex flex-wrap items-center gap-3"
+      role="group"
+      aria-label={`Cancelar ${item.nomeProduto}?`}
+    >
+      <span className="text-sm">Cancelar {item.nomeProduto}?</span>
+      <button
+        type="button"
+        disabled={ocupado}
+        className={`${botao} text-red-700`}
+        onClick={() => {
+          setConfirmando(false);
+          aoConfirmar();
+        }}
+      >
+        Sim, cancelar
+      </button>
+      <button
+        type="button"
+        className={`${botao} text-tinta-suave`}
+        onClick={() => setConfirmando(false)}
+      >
+        Manter
+      </button>
     </div>
   );
 }

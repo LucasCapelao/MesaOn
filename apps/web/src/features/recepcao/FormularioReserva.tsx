@@ -65,6 +65,8 @@ export function FormularioReserva({ mesas, mesaInicial, dataInicial, aoCancelar,
         value={nome}
         onChange={(e) => setNome(e.target.value)}
         autoComplete="off"
+        // Em pé, o formulário fica abaixo do mapa: o foco o traz para a tela.
+        autoFocus
         erro={erros.nomeCliente}
       />
       <CampoTexto

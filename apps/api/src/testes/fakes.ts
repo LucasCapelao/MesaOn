@@ -84,6 +84,7 @@ export function criarRepositoriosEmMemoria(dados: DadosIniciais = {}) {
       comandaRepository: atendimento.comandaRepository,
       reservaRepository: atendimento.reservaRepository,
       pedidoRepository: atendimento.pedidoRepository,
+      chamadoRepository: atendimento.chamadoRepository,
     },
     usuarios: usuarios.usuarios,
     mesas: mesas.mesas,

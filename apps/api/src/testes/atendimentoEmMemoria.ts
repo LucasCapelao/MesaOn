@@ -1,11 +1,14 @@
 import {
   STATUS_PREPARO,
+  StatusChamado,
   StatusComanda,
   StatusItem,
   StatusMesa,
   StatusReserva,
 } from '@mesaon/shared';
 import type {
+  ChamadoAtendidoEvento,
+  ChamadoNovoEvento,
   ItemProntoEvento,
   ItemStatusEvento,
   MesaStatusEvento,
@@ -13,6 +16,7 @@ import type {
   SetorPreparo,
 } from '@mesaon/shared';
 import type { Notificador } from '../realtime/notificador';
+import type { Chamado, ChamadoRepository } from '../modules/chamados/chamados.repository';
 import type { Comanda, ComandaRepository } from '../modules/contas/comandas.repository';
 import type { Mesa } from '../modules/mesas/mesas.repository';
 import type {
@@ -30,7 +34,10 @@ export interface ReservaEmMemoria {
   status: StatusReserva;
 }
 
+export type ChamadoEmMemoria = Omit<Chamado, 'mesaId' | 'mesaNumero'> & { atendidoPorId?: string };
+
 export interface EstadoAtendimento {
+  chamados?: ChamadoEmMemoria[];
   comandas?: Comanda[];
   reservas?: ReservaEmMemoria[];
   pedidos?: (Pedido & { comandaId: string })[];
@@ -44,6 +51,7 @@ export function criarAtendimentoEmMemoria(
   const comandas = new Map((inicial.comandas ?? []).map((c) => [c.id, { ...c }]));
   const reservas = new Map((inicial.reservas ?? []).map((r) => [r.id, { ...r }]));
   const pedidos = new Map((inicial.pedidos ?? []).map((p) => [p.id, structuredClone(p)]));
+  const chamados = new Map((inicial.chamados ?? []).map((c) => [c.id, { ...c }]));
   let relogio = Date.parse('2026-11-06T19:00:00Z');
   const agora = () => new Date((relogio += 1000));
 
@@ -143,9 +151,78 @@ export function criarAtendimentoEmMemoria(
       item.atualizadoEm = agora();
       return comContexto(pedido, id);
     },
+
+    listarProntos: async () =>
+      [...pedidos.values()]
+        .flatMap((p) =>
+          p.itens.filter((i) => i.status === StatusItem.PRONTO).map((i) => comContexto(p, i.id)),
+        )
+        .sort((a, b) => a.atualizadoEm.getTime() - b.atualizadoEm.getTime()),
   };
 
-  return { comandaRepository, reservaRepository, pedidoRepository, comandas, reservas, pedidos };
+  function comMesa(chamado: ChamadoEmMemoria): Chamado {
+    const mesa = mesas.get(comandas.get(chamado.comandaId)!.mesaId)!;
+    const { atendidoPorId: _atendidoPorId, ...dados } = chamado;
+    return { ...dados, mesaId: mesa.id, mesaNumero: mesa.numero };
+  }
+  const abertoDaComanda = (comandaId: string, tipo: string) =>
+    [...chamados.values()].find(
+      (c) => c.comandaId === comandaId && c.tipo === tipo && c.status === StatusChamado.ABERTO,
+    );
+
+  const chamadoRepository: ChamadoRepository = {
+    buscarPorId: async (id) => {
+      const chamado = chamados.get(id);
+      return chamado ? comMesa(chamado) : null;
+    },
+    buscarAbertoDaComanda: async (comandaId, tipo) => {
+      const chamado = abertoDaComanda(comandaId, tipo);
+      return chamado ? comMesa(chamado) : null;
+    },
+    listarAbertos: async () =>
+      [...chamados.values()]
+        .filter((c) => c.status === StatusChamado.ABERTO)
+        .sort((a, b) => a.criadoEm.getTime() - b.criadoEm.getTime())
+        .map(comMesa),
+    async abrir({ comandaId, mesaId, tipo }, statusMesa) {
+      if (abertoDaComanda(comandaId, tipo)) return null; // índice parcial
+      const chamado: ChamadoEmMemoria = {
+        id: crypto.randomUUID(),
+        comandaId,
+        tipo,
+        status: StatusChamado.ABERTO,
+        criadoEm: agora(),
+      };
+      chamados.set(chamado.id, chamado);
+      if (statusMesa) mesas.get(mesaId)!.status = statusMesa;
+      return comMesa(chamado);
+    },
+    async atender(id, atendidoPorId, decidir) {
+      const chamado = chamados.get(id);
+      if (chamado?.status !== StatusChamado.ABERTO) return null;
+      chamado.status = StatusChamado.ATENDIDO;
+      chamado.atendidoPorId = atendidoPorId;
+      const comMesaAtual = comMesa(chamado);
+      const mesa = mesas.get(comMesaAtual.mesaId)!;
+      const chamadosAbertosRestantes = [...chamados.values()].filter(
+        (c) => c.comandaId === chamado.comandaId && c.status === StatusChamado.ABERTO,
+      ).length;
+      const statusMesa = decidir({ statusMesa: mesa.status, chamadosAbertosRestantes });
+      if (statusMesa) mesa.status = statusMesa;
+      return { chamado: comMesaAtual, statusMesa };
+    },
+  };
+
+  return {
+    comandaRepository,
+    reservaRepository,
+    pedidoRepository,
+    chamadoRepository,
+    comandas,
+    reservas,
+    pedidos,
+    chamados,
+  };
 }
 
 /** Notificador que guarda os eventos publicados, para os testes conferirem. */
@@ -157,12 +234,16 @@ export function criarNotificadorEspiao() {
       evento: ItemStatusEvento;
     }[],
     itemPronto: [] as ItemProntoEvento[],
+    chamadoNovo: [] as ChamadoNovoEvento[],
+    chamadoAtendido: [] as { mesaId: string; evento: ChamadoAtendidoEvento }[],
     mesaStatus: [] as MesaStatusEvento[],
   };
   const notificador: Notificador = {
     pedidoCriado: (setor, evento) => eventos.pedidoCriado.push({ setor, evento }),
     itemStatus: (destino, evento) => eventos.itemStatus.push({ destino, evento }),
     itemPronto: (evento) => eventos.itemPronto.push(evento),
+    chamadoNovo: (evento) => eventos.chamadoNovo.push(evento),
+    chamadoAtendido: (mesaId, evento) => eventos.chamadoAtendido.push({ mesaId, evento }),
     mesaStatus: (evento) => eventos.mesaStatus.push(evento),
   };
   return { notificador, eventos };

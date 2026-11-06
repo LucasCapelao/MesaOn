@@ -4,6 +4,8 @@ import { criarMiddlewaresAutenticacao } from './middlewares/autenticacao';
 import { criarAuthService } from './modules/auth/auth.service';
 import type { ServicoTokens } from './modules/auth/tokens';
 import type { CardapioRepository } from './modules/cardapio/cardapio.repository';
+import type { ChamadoRepository } from './modules/chamados/chamados.repository';
+import { criarChamadosService } from './modules/chamados/chamados.service';
 import { criarCardapioService } from './modules/cardapio/cardapio.service';
 import type { ComandaRepository } from './modules/contas/comandas.repository';
 import { criarAcessoMesaService } from './modules/mesas/acesso.service';
@@ -24,6 +26,7 @@ export interface Repositorios {
   comandaRepository: ComandaRepository;
   reservaRepository: ReservaRepository;
   pedidoRepository: PedidoRepository;
+  chamadoRepository: ChamadoRepository;
 }
 
 export interface Configuracao {
@@ -46,6 +49,7 @@ export function criarContainer(repositorios: Repositorios, configuracao: Configu
     acessoMesaService: criarAcessoMesaService({ ...repositorios, notificador }),
     pedidosService: criarPedidosService({ ...repositorios, notificador }),
     preparoService: criarPreparoService({ ...repositorios, notificador, limiteAtrasoMinutos }),
+    chamadosService: criarChamadosService({ ...repositorios, notificador }),
     autenticacao: criarMiddlewaresAutenticacao(authService),
   };
 }

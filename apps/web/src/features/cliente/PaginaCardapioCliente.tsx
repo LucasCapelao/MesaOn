@@ -5,7 +5,8 @@ import { mensagemDeErro } from '../../lib/erros';
 import { formatarCentavos } from '../../lib/moeda';
 import { BarraCarrinho } from './BarraCarrinho';
 import { CabecalhoMesa } from './CabecalhoMesa';
-import { useCardapio } from './consultas';
+import { useChamadoAberto } from './chamado';
+import { useCardapio, useChamarGarcom } from './consultas';
 import { useMesa } from './contextoMesa';
 import { BotaoMesa } from './TelaAviso';
 
@@ -13,16 +14,41 @@ import { BotaoMesa } from './TelaAviso';
 export function PaginaCardapioCliente() {
   const { token, comandaStatus } = useMesa();
   const cardapio = useCardapio(token);
+  const chamar = useChamarGarcom(token);
+  const { chamadoAbertoId, definirChamadoAberto } = useChamadoAberto();
 
   return (
     <div className="min-h-dvh bg-white pb-28 text-tinta">
       <CabecalhoMesa
         acao={
-          <Link to="pedidos" className="rounded-lg px-2 py-1 font-medium text-mesa-700">
-            Meus pedidos
-          </Link>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              disabled={chamadoAbertoId !== null || chamar.isPending}
+              onClick={() =>
+                chamar.mutate(undefined, { onSuccess: (c) => definirChamadoAberto(c.id) })
+              }
+              className="rounded-lg px-2 py-1 font-medium text-mesa-700 disabled:text-tinta-suave"
+            >
+              {chamadoAbertoId ? 'Garçom chamado' : 'Chamar garçom'}
+            </button>
+            <Link to="pedidos" className="rounded-lg px-2 py-1 font-medium text-mesa-700">
+              Meus pedidos
+            </Link>
+          </div>
         }
       />
+
+      {chamadoAbertoId && (
+        <p role="status" className="bg-mesa-50 px-4 py-3 text-sm text-mesa-800">
+          Garçom chamado. Ele já vai até a sua mesa.
+        </p>
+      )}
+      {chamar.error && (
+        <p role="alert" className="bg-red-50 px-4 py-3 text-sm text-red-800">
+          {mensagemDeErro(chamar.error)}
+        </p>
+      )}
 
       {comandaStatus === StatusComanda.FECHAMENTO_SOLICITADO && (
         <p role="status" className="bg-mesa-50 px-4 py-3 text-sm text-mesa-800">

@@ -1,4 +1,6 @@
 import type {
+  ChamadoAtendidoEvento,
+  ChamadoNovoEvento,
   ItemProntoEvento,
   ItemStatusEvento,
   MesaStatusEvento,
@@ -13,10 +15,14 @@ import type {
 export interface Notificador {
   /** `setor:{setor}` — apenas os itens daquele setor. */
   pedidoCriado(setor: SetorPreparo, evento: PedidoCriadoEvento): void;
-  /** `mesa:{mesaId}` e `setor:{setor}`. */
+  /** `mesa:{mesaId}`, `setor:{setor}` e `garcons` (para a lista de prontos de todos os garçons). */
   itemStatus(destino: { mesaId: string; setor: SetorPreparo }, evento: ItemStatusEvento): void;
   /** `garcons`. */
   itemPronto(evento: ItemProntoEvento): void;
+  /** `garcons`. */
+  chamadoNovo(evento: ChamadoNovoEvento): void;
+  /** `garcons` e `mesa:{mesaId}`. */
+  chamadoAtendido(mesaId: string, evento: ChamadoAtendidoEvento): void;
   /** `salao`. */
   mesaStatus(evento: MesaStatusEvento): void;
 }
@@ -26,5 +32,7 @@ export const notificadorNulo: Notificador = {
   pedidoCriado: () => {},
   itemStatus: () => {},
   itemPronto: () => {},
+  chamadoNovo: () => {},
+  chamadoAtendido: () => {},
   mesaStatus: () => {},
 };

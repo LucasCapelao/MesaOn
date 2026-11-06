@@ -193,6 +193,9 @@ model Chamado {
   atendidoEm    DateTime?
   atendidoPorId String?
   atendidoPor   Usuario?      @relation("AtendidoPor", fields: [atendidoPorId], references: [id])
+
+  // No máximo um chamado aberto de cada tipo por comanda (chamar de novo não duplica).
+  @@unique([comandaId, tipo], where: raw("status = 'ABERTO'"), map: "Chamado_comanda_tipo_aberto_key")
 }
 
 model Reserva {

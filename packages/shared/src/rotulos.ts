@@ -1,4 +1,4 @@
-import type { SetorPreparo, StatusItem, StatusMesa } from './enums';
+import type { SetorPreparo, StatusItem, StatusMesa, TipoChamado } from './enums';
 
 /** Rótulos para a interface. */
 export const ROTULO_STATUS_MESA: Record<StatusMesa, string> = {
@@ -20,4 +20,9 @@ export const ROTULO_STATUS_ITEM: Record<StatusItem, string> = {
   PRONTO: 'Pronto',
   ENTREGUE: 'Entregue',
   CANCELADO: 'Cancelado',
+};
+
+export const ROTULO_TIPO_CHAMADO: Record<TipoChamado, string> = {
+  CHAMADO: 'Chamou o garçom',
+  FECHAMENTO: 'Pediu a conta',
 };

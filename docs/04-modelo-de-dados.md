@@ -32,6 +32,7 @@
 > - enums escritos com um valor por linha (o formato em linha única abaixo é só resumo);
 > - a regra "no máximo uma comanda não encerrada por mesa" é garantida no banco por um índice único parcial (`@@unique([mesaId], where: raw("status <> 'ENCERRADA'"))`, preview feature `partialIndexes`);
 > - os enums são exportados para `packages/shared/src/enums.ts` por `npm run db:generate` (arquivo gerado, não editar à mão);
+> - `Chamado`: índice único parcial `(comandaId, tipo) WHERE status = 'ABERTO'` (Fase 6) — no máximo um chamado aberto de cada tipo por comanda;
 > - `ItemPedido.ordem Int @default(0)` (Fase 5): posição do item no pedido, para listar na ordem do carrinho — o `id` é UUID aleatório e não ordena.
 
 ```prisma

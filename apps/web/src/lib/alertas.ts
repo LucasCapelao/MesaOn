@@ -1,4 +1,4 @@
-// Alerta sonoro de novo pedido (UC09, passo 3), gerado com Web Audio — sem arquivo de áudio.
+// Alertas de novo pedido (UC09) e de notificações do garçom (RF16), com Web Audio — sem arquivo de áudio.
 // Navegadores só tocam som depois de um gesto do usuário, por isso o painel tem "Ativar som".
 
 let contexto: AudioContext | undefined;
@@ -22,4 +22,13 @@ export function tocarAlerta() {
     oscilador.start(inicio + atraso);
     oscilador.stop(inicio + atraso + 0.2);
   });
+}
+
+/** Vibração curta no celular, quando o navegador suporta (RF16). */
+export function vibrar() {
+  try {
+    navigator.vibrate?.([200, 100, 200]);
+  } catch {
+    // sem suporte a vibração
+  }
 }

@@ -7,6 +7,7 @@ import { useEvento } from '../tempoReal/contexto';
 import { SocketProvider } from '../tempoReal/SocketProvider';
 import { mensagemDeErro } from '../../lib/erros';
 import { CarrinhoProvider } from './carrinho/CarrinhoProvider';
+import { ChamadoContext } from './chamado';
 import { chavesMesa, useAcessoMesa } from './consultas';
 import { MesaContext } from './contextoMesa';
 import { BotaoMesa, TelaAviso } from './TelaAviso';
@@ -15,6 +16,7 @@ import { BotaoMesa, TelaAviso } from './TelaAviso';
 export function LayoutMesa() {
   const { token = '' } = useParams();
   const [nomeReserva, setNomeReserva] = useState<string>();
+  const [chamadoAbertoId, definirChamadoAberto] = useState<string | null>(null);
   const acesso = useAcessoMesa(token, nomeReserva);
   // A cada (re)conexão, pede para entrar na sala da mesa; o servidor valida o token (RNF08).
   const entrarNaSala = useCallback(
@@ -71,22 +73,39 @@ export function LayoutMesa() {
 
   return (
     <MesaContext.Provider value={dados}>
-      <SocketProvider aoConectar={entrarNaSala}>
-        <SincronizarPedidos token={token} />
-        <CarrinhoProvider token={token}>
-          <Outlet />
-        </CarrinhoProvider>
-      </SocketProvider>
+      <ChamadoContext.Provider value={{ chamadoAbertoId, definirChamadoAberto }}>
+        <SocketProvider aoConectar={entrarNaSala}>
+          <SincronizarMesa
+            token={token}
+            aoAtenderChamado={(id) => {
+              if (id === chamadoAbertoId) definirChamadoAberto(null);
+            }}
+          />
+          <CarrinhoProvider token={token}>
+            <Outlet />
+          </CarrinhoProvider>
+        </SocketProvider>
+      </ChamadoContext.Provider>
     </MesaContext.Provider>
   );
 }
 
-/** UC05/RF07: status dos itens em tempo real — cada `item:status` recarrega os pedidos da mesa. */
-function SincronizarPedidos({ token }: { token: string }) {
+/**
+ * Eventos da sala da mesa: `item:status` recarrega os pedidos (UC05, RF07) e
+ * `chamado:atendido` encerra o aviso de "garçom chamado" (UC06, RN08).
+ */
+function SincronizarMesa({
+  token,
+  aoAtenderChamado,
+}: {
+  token: string;
+  aoAtenderChamado(chamadoId: string): void;
+}) {
   const queryClient = useQueryClient();
   useEvento('item:status', () => {
     void queryClient.invalidateQueries({ queryKey: chavesMesa.pedidos(token) });
   });
+  useEvento('chamado:atendido', ({ chamadoId }) => aoAtenderChamado(chamadoId));
   return null;
 }
 

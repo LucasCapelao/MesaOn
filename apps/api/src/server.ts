@@ -5,6 +5,7 @@ import { prisma } from './config/prisma';
 import { criarContainer } from './container';
 import { criarServicoTokens } from './modules/auth/tokens';
 import { criarCardapioRepository } from './modules/cardapio/cardapio.repository';
+import { criarChamadoRepository } from './modules/chamados/chamados.repository';
 import { criarComandaRepository } from './modules/contas/comandas.repository';
 import { criarMesaRepository } from './modules/mesas/mesas.repository';
 import { criarPedidoRepository } from './modules/pedidos/pedidos.repository';
@@ -26,6 +27,7 @@ const repositorios = {
   comandaRepository: criarComandaRepository(prisma),
   reservaRepository: criarReservaRepository(prisma),
   pedidoRepository: criarPedidoRepository(prisma),
+  chamadoRepository: criarChamadoRepository(prisma),
 };
 
 const container = criarContainer(repositorios, {

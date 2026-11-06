@@ -4,6 +4,7 @@ import { env } from './config/env';
 import type { Container } from './container';
 import { rotaNaoEncontrada, tratarErros } from './middlewares/erros';
 import { criarAuthRoutes } from './modules/auth/auth.routes';
+import { criarChamadosMesaRoutes, criarGarcomRoutes } from './modules/chamados/chamados.routes';
 import {
   criarCardapioAdminRoutes,
   criarCardapioMesaRoutes,
@@ -46,8 +47,20 @@ export function criarApp(container: Container) {
     criarCardapioMesaRoutes(container.cardapioService),
     criarPedidosMesaRoutes(container.pedidosService),
     criarCancelamentoMesaRoutes(container.preparoService),
+    criarChamadosMesaRoutes(container.chamadosService),
   );
   app.use('/api', criarPreparoRoutes(container.preparoService, container.autenticacao));
+  app.use(
+    '/api',
+    criarGarcomRoutes(
+      {
+        chamados: container.chamadosService,
+        preparo: container.preparoService,
+        mesas: container.mesasService,
+      },
+      container.autenticacao,
+    ),
+  );
 
   app.use('/api', rotaNaoEncontrada);
   app.use(tratarErros);

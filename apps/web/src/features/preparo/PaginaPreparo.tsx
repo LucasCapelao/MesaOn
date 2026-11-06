@@ -13,7 +13,7 @@ import { ErroApi } from '../../lib/api';
 import { mensagemDeErro } from '../../lib/erros';
 import { useAuth } from '../auth/useAuth';
 import { useEvento } from '../tempoReal/contexto';
-import { prepararAudio, tocarAlerta } from './alertaSonoro';
+import { prepararAudio, tocarAlerta } from '../../lib/alertas';
 import { CartaoItem } from './CartaoItem';
 import { CHAVE_PREPARO, useAvancarStatus, useFilaPreparo } from './consultas';
 import { useAgora } from './useAgora';

@@ -59,8 +59,13 @@ export function criarNotificadorSocket(io: ServidorSocket): Notificador {
   return {
     pedidoCriado: (setor, evento) => io.to(salas.setor(setor)).emit(EVENTOS.PEDIDO_CRIADO, evento),
     itemStatus: ({ mesaId, setor }, evento) =>
-      io.to([salas.mesa(mesaId), salas.setor(setor)]).emit(EVENTOS.ITEM_STATUS, evento),
+      io
+        .to([salas.mesa(mesaId), salas.setor(setor), salas.garcons])
+        .emit(EVENTOS.ITEM_STATUS, evento),
     itemPronto: (evento) => io.to(salas.garcons).emit(EVENTOS.ITEM_PRONTO, evento),
+    chamadoNovo: (evento) => io.to(salas.garcons).emit(EVENTOS.CHAMADO_NOVO, evento),
+    chamadoAtendido: (mesaId, evento) =>
+      io.to([salas.garcons, salas.mesa(mesaId)]).emit(EVENTOS.CHAMADO_ATENDIDO, evento),
     mesaStatus: (evento) => io.to(salas.salao).emit(EVENTOS.MESA_STATUS, evento),
   };
 }

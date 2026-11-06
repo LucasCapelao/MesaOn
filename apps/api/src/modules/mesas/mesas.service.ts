@@ -1,6 +1,8 @@
 import {
   StatusMesa,
   type AtualizarMesaDTO,
+  type FiltroMesasDTO,
+  type MesaResumoDTO,
   type FormatoQrCode,
   type MesaDTO,
   type MesaEntradaDTO,
@@ -52,6 +54,18 @@ export function criarMesasService({
   return {
     async listar(): Promise<MesaDTO[]> {
       return (await mesaRepository.listar()).map(paraMesaDTO);
+    },
+
+    /** UC15 — mapa de mesas ativas, com filtros por status e capacidade (RF22, RF23). */
+    async listarMapa(filtro: FiltroMesasDTO = {}): Promise<MesaResumoDTO[]> {
+      return (await mesaRepository.listar())
+        .filter(
+          (m) =>
+            m.ativa &&
+            (filtro.status === undefined || m.status === filtro.status) &&
+            (filtro.capacidadeMin === undefined || m.capacidade >= filtro.capacidadeMin),
+        )
+        .map(({ id, numero, capacidade, status }) => ({ id, numero, capacidade, status }));
     },
 
     async buscar(id: string): Promise<MesaDTO> {

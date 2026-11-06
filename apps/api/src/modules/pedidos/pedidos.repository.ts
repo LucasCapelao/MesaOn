@@ -1,9 +1,9 @@
 import {
   STATUS_PREPARO,
   StatusComanda,
+  StatusItem,
   type AdicionalEscolhidoDTO,
   type SetorPreparo,
-  type StatusItem,
 } from '@mesaon/shared';
 import type { PrismaClient } from '../../generated/prisma/client';
 
@@ -58,7 +58,10 @@ export interface PedidoRepository {
     id: string,
     de: StatusItem,
     para: StatusItem,
+    extras?: { entreguePorId?: string },
   ): Promise<ItemComContexto | null>;
+  /** Itens PRONTO aguardando entrega, do que ficou pronto há mais tempo para o mais recente. */
+  listarProntos(): Promise<ItemComContexto[]>;
 }
 
 const incluirItens = { itens: { orderBy: { ordem: 'asc' } } } as const;
@@ -167,10 +170,10 @@ export function criarPedidoRepository(prisma: PrismaClient): PedidoRepository {
       return item && paraItemComContexto(item);
     },
 
-    async atualizarStatusItem(id, de, para) {
+    async atualizarStatusItem(id, de, para, extras = {}) {
       const { count } = await prisma.itemPedido.updateMany({
         where: { id, status: de },
-        data: { status: para },
+        data: { status: para, ...extras },
       });
       if (count === 0) return null;
       const item = await prisma.itemPedido.findUniqueOrThrow({
@@ -178,6 +181,15 @@ export function criarPedidoRepository(prisma: PrismaClient): PedidoRepository {
         include: incluirContexto,
       });
       return paraItemComContexto(item);
+    },
+
+    async listarProntos() {
+      const itens = await prisma.itemPedido.findMany({
+        where: { status: StatusItem.PRONTO },
+        include: incluirContexto,
+        orderBy: { atualizadoEm: 'asc' },
+      });
+      return itens.map(paraItemComContexto);
     },
   };
 }

@@ -1,5 +1,13 @@
 // DTOs de saída da API (formato JSON das respostas).
-import type { Perfil, SetorPreparo, StatusComanda, StatusItem, StatusMesa } from './enums';
+import type {
+  Perfil,
+  SetorPreparo,
+  StatusChamado,
+  StatusComanda,
+  StatusItem,
+  StatusMesa,
+  TipoChamado,
+} from './enums';
 
 /** Corpo de erro padrão da API (docs/05-api.md). */
 export interface RespostaErro {
@@ -131,4 +139,39 @@ export interface FilaPreparoDTO {
   /** RF15: itens esperando mais que isso são destacados. */
   limiteAtrasoMinutos: number;
   itens: ItemPreparoDTO[];
+}
+
+/** Mesa no mapa de mesas e no app do garçom (sem token: o QR Code é só do admin). */
+export interface MesaResumoDTO {
+  id: string;
+  numero: number;
+  capacidade: number;
+  status: StatusMesa;
+}
+
+export interface ChamadoDTO {
+  id: string;
+  mesaNumero: number;
+  tipo: TipoChamado;
+  status: StatusChamado;
+  criadoEm: string;
+}
+
+/** Item pronto aguardando entrega (UC10, UC12). */
+export interface ItemProntoDTO {
+  id: string;
+  mesaNumero: number;
+  nomeProduto: string;
+  quantidade: number;
+  setorPreparo: SetorPreparo;
+  /** Quando ficou pronto. */
+  atualizadoEm: string;
+}
+
+/** GET /garcom/painel (UC10, UC11, UC12, UC14). */
+export interface PainelGarcomDTO {
+  /** Abertos, do mais antigo para o mais novo (RF17). */
+  chamados: ChamadoDTO[];
+  itensProntos: ItemProntoDTO[];
+  mesasAguardandoLimpeza: MesaResumoDTO[];
 }

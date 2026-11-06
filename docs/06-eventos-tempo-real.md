@@ -16,7 +16,7 @@ Os nomes e tipos dos payloads ficam em `packages/shared/src/eventos.ts`.
 | Evento | Salas | Payload | Origem |
 |---|---|---|---|
 | `pedido:criado` | `setor:{setor}` (apenas os itens daquele setor) | `{ pedidoId, mesaNumero, criadoEm, itens: ItemPreparoDTO[] }` | UC04 |
-| `item:status` | `mesa:{mesaId}`, `setor:{setor}` | `{ itemId, status, atualizadoEm }` | UC05, UC09, UC12 |
+| `item:status` | `mesa:{mesaId}`, `setor:{setor}`, `garcons` | `{ itemId, status, atualizadoEm }` (os garçons usam para atualizar a lista de prontos quando outro garçom entrega) | UC05, UC09, UC12 |
 | `notificacao:item-pronto` | `garcons` | `{ itemId, mesaNumero, nomeProduto, quantidade }` | UC09 → UC10 |
 | `chamado:novo` | `garcons` | `{ chamadoId, mesaNumero, tipo, totalCentavos? }` | UC06, UC08 → UC10 |
 | `chamado:atendido` | `garcons`, `mesa:{mesaId}` | `{ chamadoId }` | UC11, UC13 |

@@ -148,6 +148,30 @@ describe('SocketGateway (docs/06)', () => {
     expect(naCozinha).toHaveLength(0);
   });
 
+  it('garçons recebem item:status (para a lista de prontos) e chamados; a mesa recebe chamado:atendido', async () => {
+    const { notificador, cliente } = await iniciar();
+    const garcom = await cliente({ token: (await bearer(usuarios.garcom)).slice(7) });
+    const mesa1 = await cliente();
+    await mesa1.emitWithAck('entrar:mesa', { token: 'tk-1' });
+    const statusGarcom = coletar(garcom, EVENTOS.ITEM_STATUS);
+    const novos = coletar(garcom, EVENTOS.CHAMADO_NOVO);
+    const atendidosGarcom = coletar(garcom, EVENTOS.CHAMADO_ATENDIDO);
+    const atendidosMesa = coletar(mesa1, EVENTOS.CHAMADO_ATENDIDO);
+
+    notificador.itemStatus(
+      { mesaId: 'mesa-1', setor: SetorPreparo.BAR },
+      { itemId: 'i', status: StatusItem.ENTREGUE, atualizadoEm: '' },
+    );
+    notificador.chamadoNovo({ chamadoId: 'c', mesaNumero: 1, tipo: 'CHAMADO' });
+    notificador.chamadoAtendido('mesa-1', { chamadoId: 'c' });
+    await esperar();
+
+    expect(statusGarcom).toHaveLength(1);
+    expect(novos).toHaveLength(1);
+    expect(atendidosGarcom).toEqual([{ chamadoId: 'c' }]);
+    expect(atendidosMesa).toEqual([{ chamadoId: 'c' }]);
+  });
+
   it('JWT inválido no handshake é recusado', async () => {
     const { cliente } = await iniciar();
 

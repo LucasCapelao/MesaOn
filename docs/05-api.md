@@ -20,7 +20,7 @@ Legenda de acesso: **Mesa** = rota pública validada pelo `token` da mesa · dem
 | POST | `/mesas/{token}/pedidos` | Mesa | `{ itens: [{ produtoId, quantidade, removidos[], adicionaisIds[], observacao }] }` → 201 com o pedido (`itens[]` com `nomeProduto`, `setorPreparo`, `precoUnitCentavos` congelado, `removidos`, `adicionais: [{ nome, precoCentavos }]`, `status: RECEBIDO`). `removidos` são **nomes** de ingredientes removíveis. | UC03, UC04 · RN04, RN07, RNF10 |
 | GET | `/mesas/{token}/pedidos` | Mesa | Pedidos da comanda atual (mais antigo primeiro) com status dos itens; `[]` se não houver comanda aberta | UC05 |
 | DELETE | `/mesas/{token}/itens/{itemId}` | Mesa | Cancela item (só RECEBIDO) → 204. Item de outra mesa → 404 `ITEM_NAO_ENCONTRADO` (RNF08). Publica `item:status`. | UC05 · RN05 |
-| POST | `/mesas/{token}/chamados` | Mesa | Chama o garçom | UC06 · RN08 |
+| POST | `/mesas/{token}/chamados` | Mesa | Chama o garçom → 201 com o chamado; com um chamado comum já aberto → 200 com o mesmo (não duplica). Mesa vai para Aguardando atendimento. | UC06 · RN08 |
 | GET | `/mesas/{token}/conta` | Mesa | Itens, subtotal, taxa, total | UC07 · RN11 |
 | POST | `/mesas/{token}/fechamento` | Mesa | Solicita fechamento | UC08 · RN04, RN08 |
 
@@ -35,9 +35,9 @@ Legenda de acesso: **Mesa** = rota pública validada pelo `token` da mesa · dem
 
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
-| GET | `/garcom/painel` | GARCOM | Chamados abertos, itens prontos, mesas aguardando limpeza |
-| PATCH | `/chamados/{id}/atender` | GARCOM | Atende chamado comum (UC11) |
-| PATCH | `/itens/{id}/entregar` | GARCOM | PRONTO → ENTREGUE (UC12) |
+| GET | `/garcom/painel` | GARCOM | `{ chamados[] (abertos, mais antigo primeiro), itensProntos[], mesasAguardandoLimpeza[] }` |
+| PATCH | `/chamados/{id}/atender` | GARCOM | Atende chamado comum (UC11). Se não restar chamado aberto na comanda, a mesa volta para Ocupada (RN08). Chamado de FECHAMENTO → 422 (é atendido no UC13). |
+| PATCH | `/itens/{id}/entregar` | GARCOM | PRONTO → ENTREGUE (UC12), registra `entreguePorId` e publica `item:status` |
 | GET | `/garcom/mesas/{token}/conta` | GARCOM | Resumo da conta após ler o QR Code (UC13) |
 | POST | `/comandas/encerrar` | GARCOM | `{ tokenMesa, formaPagamento }` (UC13) · RN09, RN10 |
 | PATCH | `/mesas/{id}/liberar` | GARCOM | AGUARDANDO_LIMPEZA → LIVRE ou RESERVADA (UC14) · RN10, RN12 |
@@ -46,7 +46,7 @@ Legenda de acesso: **Mesa** = rota pública validada pelo `token` da mesa · dem
 
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
-| GET | `/mesas?status=&capacidadeMin=` | RECEPCAO, GARCOM, ADMIN | Mapa de mesas |
+| GET | `/mesas?status=&capacidadeMin=` | RECEPCAO, GARCOM, ADMIN | Mapa de mesas ativas: `[{ id, numero, capacidade, status }]` (sem token) |
 | GET | `/reservas?data=` | RECEPCAO, ADMIN | Reservas do dia |
 | POST | `/reservas` | RECEPCAO | `{ mesaId, nomeCliente, telefone, dataHora, pessoas }` |
 | PATCH | `/reservas/{id}/cancelar` | RECEPCAO | Cancela |
@@ -90,4 +90,9 @@ Legenda de acesso: **Mesa** = rota pública validada pelo `token` da mesa · dem
 | 409 | `MESA_EM_USO` | Desativar mesa que não está LIVRE |
 | 409 | `MESA_EM_LIMPEZA` | Também em `GET /mesas/{token}/cardapio` (RN03) |
 | 404 | `ITEM_NAO_ENCONTRADO` | Item inexistente ou de outra mesa |
+| 409 | `CHAMADO_NAO_PERMITIDO` | Chamar garçom sem comanda aberta |
+| 404 | `CHAMADO_NAO_ENCONTRADO` | Chamado inexistente |
+| 409 | `CHAMADO_JA_ATENDIDO` | Chamado já atendido (inclusive por outro garçom ao mesmo tempo) |
+| 422 | `CHAMADO_DE_FECHAMENTO` | `/atender` em chamado de fechamento (é atendido ao encerrar a conta) |
+| 409 | `TRANSICAO_INVALIDA` (mesa) | Mudança de status da mesa fora do diagrama de estados (`assertTransicaoMesa`) |
 | 500 | `ERRO_INTERNO` | Erro inesperado |

@@ -1,4 +1,4 @@
-import { StatusItem } from './enums';
+import { StatusItem, StatusMesa } from './enums';
 
 /**
  * RN05/RN06 — transições permitidas do item: Recebido → Em preparo → Pronto → Entregue,
@@ -23,3 +23,19 @@ export const STATUS_PREPARO = [
   StatusItem.EM_PREPARO,
   StatusItem.PRONTO,
 ] as const;
+
+/**
+ * Estados da mesa (docs/diagramas/05-diagrama-estados.png, RN02, RN03, RN08, RN10, RN12).
+ * Ocupada → Aguardando limpeza cobre o encerramento de conta ainda Aberta (UC13, pré-condição).
+ */
+export const TRANSICOES_MESA: Record<StatusMesa, readonly StatusMesa[]> = {
+  LIVRE: [StatusMesa.OCUPADA, StatusMesa.RESERVADA],
+  RESERVADA: [StatusMesa.OCUPADA, StatusMesa.LIVRE],
+  OCUPADA: [StatusMesa.AGUARDANDO_ATENDIMENTO, StatusMesa.AGUARDANDO_LIMPEZA],
+  AGUARDANDO_ATENDIMENTO: [StatusMesa.OCUPADA, StatusMesa.AGUARDANDO_LIMPEZA],
+  AGUARDANDO_LIMPEZA: [StatusMesa.LIVRE, StatusMesa.RESERVADA],
+};
+
+export function podeTransicionarMesa(atual: StatusMesa, novo: StatusMesa): boolean {
+  return TRANSICOES_MESA[atual].includes(novo);
+}

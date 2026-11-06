@@ -75,9 +75,18 @@ export function criarPreparoService({
     }
   }
 
-  async function mudarStatus(item: ItemComContexto, novo: StatusItem) {
+  async function mudarStatus(
+    item: ItemComContexto,
+    novo: StatusItem,
+    extras?: { entreguePorId?: string },
+  ) {
     assertTransicaoItem(item.status, novo);
-    const atualizado = await pedidoRepository.atualizarStatusItem(item.id, item.status, novo);
+    const atualizado = await pedidoRepository.atualizarStatusItem(
+      item.id,
+      item.status,
+      novo,
+      extras,
+    );
     if (!atualizado) throw alteradoPorOutro();
     publicarMudanca(atualizado);
     return atualizado;
@@ -103,6 +112,15 @@ export function criarPreparoService({
         );
       }
       return paraItemPreparo(await mudarStatus(item, novo));
+    },
+
+    /** UC12 — Garçom confirma a entrega: Pronto → Entregue (RF19, RN06). */
+    async confirmarEntrega(itemId: string, garcom: { id: string }): Promise<ItemPreparoDTO> {
+      const item = await pedidoRepository.buscarItem(itemId);
+      if (!item) throw itemNaoEncontrado();
+      return paraItemPreparo(
+        await mudarStatus(item, StatusItem.ENTREGUE, { entreguePorId: garcom.id }),
+      );
     },
 
     /** Cliente cancela item da própria mesa enquanto Recebido (RN05, RNF08). */

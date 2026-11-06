@@ -1,4 +1,10 @@
-import type { AcessoMesaDTO, CardapioDTO, ItemPedidoEntradaDTO, PedidoDTO } from '@mesaon/shared';
+import type {
+  AcessoMesaDTO,
+  CardapioDTO,
+  ChamadoDTO,
+  ItemPedidoEntradaDTO,
+  PedidoDTO,
+} from '@mesaon/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 
@@ -56,5 +62,12 @@ export function useEnviarPedido(token: string) {
     mutationFn: (itens: ItemPedidoEntradaDTO[]) =>
       api<PedidoDTO>(`${base(token)}/pedidos`, { metodo: 'POST', corpo: { itens } }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: chavesMesa.pedidos(token) }),
+  });
+}
+
+/** UC06 — Chamar garçom. Chamar de novo devolve o mesmo chamado aberto. */
+export function useChamarGarcom(token: string) {
+  return useMutation({
+    mutationFn: () => api<ChamadoDTO>(`${base(token)}/chamados`, { metodo: 'POST' }),
   });
 }

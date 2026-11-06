@@ -8,7 +8,7 @@ Cada fase termina com testes passando, lint limpo e um commit (ou PR) citando os
 |---|---|---|---|---|
 | 1 | Análise e modelagem | — | Requisitos, casos de uso, diagramas UML, arquitetura e este repositório documentado (Etapa 1) | Concluída |
 | 2 | Núcleo do pedido | 0 a 5 | Cliente faz o pedido pela mesa e o item aparece no painel da Cozinha/Bar em tempo real | Concluída |
-| 3 | Atendimento e entrega | 6 a 9 | Ciclo completo da mesa, do QR Code à limpeza, com testes e README | Em andamento (Fases 6, 7 e 8 concluídas) |
+| 3 | Atendimento e entrega | 6 a 9 | Ciclo completo da mesa, do QR Code à limpeza, com testes e README | Concluída |
 
 ### Sprint 1 — Análise e modelagem (concluída)
 
@@ -76,12 +76,58 @@ Cada fase termina com testes passando, lint limpo e um commit (ou PR) citando os
 
 ## Checklist de rastreabilidade
 
-Use para a próxima etapa da disciplina: para cada RF, registre o commit/PR que o implementou e o teste que o cobre.
+Situação ao fim da Fase 9: os 31 RF estão implementados. Commits na `main`; testes em `apps/api/src/**` (API, Vitest + Supertest, sem banco), `apps/web/src/**` (telas, Testing Library) e `packages/shared/src/**`. Além dos testes automatizados, cada fase foi verificada contra o banco real e no navegador (roteiros fora do repositório).
 
-| RF | UC | Implementado em | Teste |
+| RF | UC | Implementado em | Testes |
 |---|---|---|---|
-| RF01 | UC01 | | |
-| RF06 | UC04 | | |
-| RF14 | UC09 | | |
-| RF20 | UC13 | | |
-| … | … | | |
+| RF01 | UC01 | `ea1c0f2` | `acesso.service.test`, `pedidos.routes.test`, `FluxoCliente.test` (acesso à mesa), `Rotas.test` |
+| RF02 | UC02 | `b575998` (API), `ea1c0f2` (tela) | `cardapio.service.test`, `cardapio.routes.test`, `FluxoCliente.test` (cardápio) |
+| RF03 | UC03 | `ea1c0f2` | `pedidos.service.test`, `precos.test`, `carrinho.test`, `FluxoCliente.test` (pedido) |
+| RF04 | UC03 | `ea1c0f2` | `pedidos.service.test` (observação), `FluxoCliente.test` (pedido) |
+| RF05 | UC04 | `ea1c0f2` | `carrinho.test`, `FluxoCliente.test` (pedido) |
+| RF06 | UC04 | `ea1c0f2` | `pedidos.service.test`, `pedidos.routes.test` |
+| RF07 | UC05 | `a85d80f` | `TempoRealCliente.test`, `socketGateway.test` |
+| RF08 | UC05 | `a85d80f` | `preparo.service.test` (cancelarItemDoCliente), `TempoRealCliente.test` |
+| RF09 | UC06 | `71285c3` | `chamados.service.test`, `chamados.routes.test`, `ChamarGarcom.test` |
+| RF10 | UC07 | `3972048` | `contas.service.test`, `contas.routes.test`, `precos.test`, `PaginaConta.test` |
+| RF11 | UC08 | `3972048` | `contas.service.test`, `contas.routes.test`, `PaginaConta.test` |
+| RF12 | UC09 | `a85d80f` | `preparo.service.test`, `preparo.routes.test`, `PaginaPreparo.test` |
+| RF13 | UC09 | `a85d80f` | `preparo.service.test`, `PaginaPreparo.test` |
+| RF14 | UC09 | `a85d80f` | `preparo.service.test`, `transicoes.test` (pedidos), `PaginaPreparo.test` |
+| RF15 | UC09 | `a85d80f` | `PaginaPreparo.test` |
+| RF16 | UC10 | `71285c3` | `socketGateway.test`, `PaginaGarcom.test` |
+| RF17 | UC10 | `71285c3` | `chamados.service.test`, `PaginaGarcom.test` |
+| RF18 | UC11 | `71285c3` | `chamados.service.test`, `chamados.routes.test`, `PaginaGarcom.test` |
+| RF19 | UC12 | `71285c3` | `chamados.service.test`, `chamados.routes.test`, `PaginaGarcom.test` |
+| RF20 | UC13 | `3972048` | `contas.service.test`, `contas.routes.test`, `qrCodeMesa.test`, `PaginaEncerrarConta.test` |
+| RF21 | UC14 | `3972048` | `contas.service.test`, `contas.routes.test`, `PaginaGarcom.test` |
+| RF22 | UC15 | `71285c3` (API), `38998d3` (tela) | `chamados.routes.test`, `PaginaRecepcao.test` |
+| RF23 | UC15 | `71285c3` (API), `38998d3` (tela) | `chamados.routes.test`, `PaginaRecepcao.test` |
+| RF24 | UC16 | `38998d3` | `reservas.service.test`, `reservas.routes.test`, `regras.test`, `fuso.test`, `PaginaRecepcao.test` |
+| RF25 | UC16 | `38998d3` | `reservas.service.test`, `reservas.routes.test`, `PaginaRecepcao.test` |
+| RF26 | UC17 | `b575998` | `cardapio.service.test`, `cardapio.routes.test`, `PaginaCardapio.test` |
+| RF27 | UC17 | `b575998` | `cardapio.service.test`, `PaginaCardapio.test` |
+| RF28 | UC17 | `b575998` | `cardapio.service.test`, `cardapio.routes.test` |
+| RF29 | UC18 | `b575998` | `mesas.service.test`, `mesas.routes.test`, `PaginaMesas.test` |
+| RF30 | UC19 | `fe55bfd` | `usuarios.service.test`, `usuarios.routes.test` |
+| RF31 | UC20 | `fe55bfd` | `auth.service.test`, `auth.routes.test`, `PaginaLogin.test`, `Rotas.test` |
+
+### Requisitos não funcionais
+
+| RNF | Situação | Evidência |
+|---|---|---|
+| RNF01 | Atendido | Medição com 50 clientes simultâneos: 300/300 eventos `item:status` entregues, p95 de 132 ms (limite 2 s) |
+| RNF02 | Atendido | Mesma medição: 700 requisições, p95 de 123 ms (limite 500 ms). Foi feita com 50 clientes nas 10 mesas do seed, API em modo de desenvolvimento |
+| RNF03 | Atendido | Cardápio → item → carrinho; `FluxoCliente.test` |
+| RNF04 | Atendido | Cliente e garçom conferidos em 340–390 px; recepção em tablet deitado e em pé |
+| RNF05 | Atendido em parte | PWA (manifest, ícones, service worker) verificado no Chrome; Safari e Firefox não foram testados |
+| RNF06 | Atendido | bcrypt e JWT com expiração; `auth.service.test` |
+| RNF07 | Atendido | `exigirPerfil` em toda rota de funcionário; testes de 401/403 nos `*.routes.test` dessas rotas |
+| RNF08 | Atendido | Token UUID; item de outra mesa → 404 (`preparo.service.test`); `entrar:mesa` valida o token (`socketGateway.test`) |
+| RNF09 | Atendido | O `SocketProvider` (comum a todas as telas) refaz as consultas a cada reconexão; o cliente também refaz o `entrar:mesa` (`TempoRealCliente.test`) |
+| RNF10 | Atendido | Centavos inteiros e preço congelado no `ItemPedido`; `pedidos.service.test` |
+| RNF11 | Atendido | Reservas só para Recepção/Admin (`reservas.routes.test`); eventos de mesa sem dados pessoais |
+| RNF12 | Atendido | TypeScript estrito, camadas, `npm run lint` |
+| RNF13 | Atendido | `npm run test:cobertura`: services com 97% de linhas, mínimo de 60% configurado |
+| RNF14 | Atendido | `docker compose --profile app up -d --build` sobe banco, API e web (verificado com login, PWA e Socket.IO pelo proxy) |
+| RNF15 | Atendido | GitHub, Conventional Commits citando UC/RF/RN |

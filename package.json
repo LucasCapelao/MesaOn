@@ -12,6 +12,7 @@
   "scripts": {
     "dev": "concurrently -k -n api,web -c blue,magenta \"npm run dev -w @mesaon/api\" \"npm run dev -w @mesaon/web\"",
     "test": "npm run test --workspaces --if-present",
+    "test:cobertura": "npm run test:cobertura -w @mesaon/api",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "npm run typecheck --workspaces --if-present",

@@ -75,6 +75,11 @@ export function criarCardapioRepositoryEmMemoria(inicial: EstadoCardapio = {}) {
         .filter((p) => !filtro.categoriaId || p.categoriaId === filtro.categoriaId)
         .sort(porNome),
     buscarProduto: async (id) => estado.produtos.get(id) ?? null,
+    buscarProdutosPorIds: async (ids) =>
+      ids.flatMap((id) => {
+        const produto = estado.produtos.get(id);
+        return produto ? [produto] : [];
+      }),
     async criarProduto({ ingredientes = [], adicionais = [], ...dados }) {
       const produto = novoProduto({
         ...dados,

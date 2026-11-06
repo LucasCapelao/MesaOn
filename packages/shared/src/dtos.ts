@@ -1,5 +1,5 @@
 // DTOs de saída da API (formato JSON das respostas).
-import type { Perfil, SetorPreparo, StatusMesa } from './enums';
+import type { Perfil, SetorPreparo, StatusComanda, StatusItem, StatusMesa } from './enums';
 
 /** Corpo de erro padrão da API (docs/05-api.md). */
 export interface RespostaErro {
@@ -76,4 +76,52 @@ export interface CardapioDTO {
     nome: string;
     produtos: Omit<ProdutoDTO, 'categoriaId'>[];
   }[];
+}
+
+/** Resposta de POST /mesas/{token}/acesso (UC01). */
+export interface AcessoMesaDTO {
+  mesa: { numero: number; status: StatusMesa };
+  comanda: { id: string; status: StatusComanda; abertaEm: string };
+}
+
+export interface AdicionalEscolhidoDTO {
+  nome: string;
+  precoCentavos: number;
+}
+
+export interface ItemPedidoDTO {
+  id: string;
+  produtoId: string;
+  nomeProduto: string;
+  setorPreparo: SetorPreparo;
+  quantidade: number;
+  /** Preço base + adicionais, congelado no momento do pedido (RNF10). */
+  precoUnitCentavos: number;
+  removidos: string[];
+  adicionais: AdicionalEscolhidoDTO[];
+  observacao: string | null;
+  status: StatusItem;
+  atualizadoEm: string;
+}
+
+export interface PedidoDTO {
+  id: string;
+  criadoEm: string;
+  itens: ItemPedidoDTO[];
+}
+
+/** Item como aparece no painel de preparo (UC09, RF13). */
+export interface ItemPreparoDTO {
+  id: string;
+  pedidoId: string;
+  mesaNumero: number;
+  nomeProduto: string;
+  setorPreparo: SetorPreparo;
+  quantidade: number;
+  removidos: string[];
+  adicionais: string[];
+  observacao: string | null;
+  status: StatusItem;
+  criadoEm: string;
+  atualizadoEm: string;
 }

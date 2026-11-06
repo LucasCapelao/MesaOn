@@ -10,9 +10,19 @@ describe('rotas públicas', () => {
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
   });
 
-  it('abre a página da mesa sem login (RF01)', () => {
+  it('abre a página da mesa sem login (RF01)', async () => {
+    simularApi({
+      'POST /api/mesas/abc/acesso': {
+        status: 200,
+        corpo: {
+          mesa: { numero: 4, status: 'OCUPADA' },
+          comanda: { id: 'c', status: 'ABERTA', abertaEm: '' },
+        },
+      },
+      'GET /api/mesas/abc/cardapio': { status: 200, corpo: { mesaNumero: 4, categorias: [] } },
+    });
     renderizarApp('/mesa/abc');
-    expect(screen.getByRole('heading', { name: 'Cardápio' })).toBeInTheDocument();
+    expect(await screen.findByText('Mesa 4')).toBeInTheDocument();
   });
 
   it('mostra página não encontrada para rota desconhecida', () => {

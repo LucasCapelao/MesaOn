@@ -1,3 +1,66 @@
 // Nomes e payloads dos eventos Socket.IO (docs/06-eventos-tempo-real.md).
-// Implementados na Fase 5.
-export {};
+import type { ItemPreparoDTO } from './dtos';
+import type { StatusItem, StatusMesa, TipoChamado } from './enums';
+
+export const EVENTOS = {
+  PEDIDO_CRIADO: 'pedido:criado',
+  ITEM_STATUS: 'item:status',
+  ITEM_PRONTO: 'notificacao:item-pronto',
+  CHAMADO_NOVO: 'chamado:novo',
+  CHAMADO_ATENDIDO: 'chamado:atendido',
+  MESA_STATUS: 'mesa:status',
+  COMANDA_ENCERRADA: 'comanda:encerrada',
+} as const;
+
+export interface PedidoCriadoEvento {
+  pedidoId: string;
+  mesaNumero: number;
+  criadoEm: string;
+  /** Apenas os itens do setor da sala que recebe o evento. */
+  itens: ItemPreparoDTO[];
+}
+
+export interface ItemStatusEvento {
+  itemId: string;
+  status: StatusItem;
+  atualizadoEm: string;
+}
+
+export interface ItemProntoEvento {
+  itemId: string;
+  mesaNumero: number;
+  nomeProduto: string;
+  quantidade: number;
+}
+
+export interface ChamadoNovoEvento {
+  chamadoId: string;
+  mesaNumero: number;
+  tipo: TipoChamado;
+  totalCentavos?: number;
+}
+
+export interface ChamadoAtendidoEvento {
+  chamadoId: string;
+}
+
+export interface MesaStatusEvento {
+  mesaId: string;
+  numero: number;
+  status: StatusMesa;
+}
+
+export interface ComandaEncerradaEvento {
+  comandaId: string;
+}
+
+/** Mapa evento → payload, para tipar servidor e cliente Socket.IO. */
+export interface EventosServidor {
+  'pedido:criado': (payload: PedidoCriadoEvento) => void;
+  'item:status': (payload: ItemStatusEvento) => void;
+  'notificacao:item-pronto': (payload: ItemProntoEvento) => void;
+  'chamado:novo': (payload: ChamadoNovoEvento) => void;
+  'chamado:atendido': (payload: ChamadoAtendidoEvento) => void;
+  'mesa:status': (payload: MesaStatusEvento) => void;
+  'comanda:encerrada': (payload: ComandaEncerradaEvento) => void;
+}

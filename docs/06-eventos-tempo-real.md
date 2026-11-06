@@ -29,3 +29,4 @@ Os nomes e tipos dos payloads ficam em `packages/shared/src/eventos.ts`.
 2. Ao reconectar, o cliente refaz a consulta REST correspondente (TanStack Query `invalidateQueries`) para ressincronizar o estado (RNF09).
 3. No front, cada evento recebido invalida/atualiza a query correspondente; não mantenha estado paralelo ao cache do TanStack Query.
 4. O app do garçom toca um som e chama `navigator.vibrate` ao receber `notificacao:item-pronto` e `chamado:novo` (RF16).
+4. Na API, os services publicam pela interface `Notificador` (`apps/api/src/realtime/notificador.ts`), sempre depois do commit. O `SocketGateway` implementa essa interface; até a Fase 5 é usado um notificador nulo, e os testes usam um notificador espião para conferir os eventos.

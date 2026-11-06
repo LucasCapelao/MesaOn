@@ -6,6 +6,8 @@ import { criarServicoTokens } from '../modules/auth/tokens';
 import type { Usuario, UsuarioRepository } from '../modules/usuarios/usuarios.repository';
 import { criarCardapioRepositoryEmMemoria, type EstadoCardapio } from './cardapioEmMemoria';
 import { criarMesaRepositoryEmMemoria } from './mesasEmMemoria';
+import { criarAtendimentoEmMemoria, type EstadoAtendimento } from './atendimentoEmMemoria';
+import type { Notificador } from '../realtime/notificador';
 import type { Mesa } from '../modules/mesas/mesas.repository';
 
 export const SENHA_TESTE = 'senha-secreta';
@@ -65,6 +67,7 @@ interface DadosIniciais {
   usuarios?: Usuario[];
   mesas?: Mesa[];
   cardapio?: EstadoCardapio;
+  atendimento?: EstadoAtendimento;
 }
 
 /** Repositórios em memória prontos para o container. */
@@ -72,23 +75,30 @@ export function criarRepositoriosEmMemoria(dados: DadosIniciais = {}) {
   const usuarios = criarUsuarioRepositoryEmMemoria(dados.usuarios);
   const mesas = criarMesaRepositoryEmMemoria(dados.mesas);
   const cardapio = criarCardapioRepositoryEmMemoria(dados.cardapio);
+  const atendimento = criarAtendimentoEmMemoria(mesas.mesas, dados.atendimento);
   return {
     repositorios: {
       usuarioRepository: usuarios.repositorio,
       mesaRepository: mesas.repositorio,
       cardapioRepository: cardapio.repositorio,
+      comandaRepository: atendimento.comandaRepository,
+      reservaRepository: atendimento.reservaRepository,
+      pedidoRepository: atendimento.pedidoRepository,
     },
     usuarios: usuarios.usuarios,
     mesas: mesas.mesas,
     cardapio: cardapio.estado,
+    atendimento,
   };
 }
 
 /** App Express completo com repositórios em memória. */
-export function criarAppDeTeste(dados: DadosIniciais | Usuario[] = {}) {
+export function criarAppDeTeste(dados: DadosIniciais | Usuario[] = {}, notificador?: Notificador) {
   const iniciais = Array.isArray(dados) ? { usuarios: dados } : dados;
   const { repositorios } = criarRepositoriosEmMemoria(iniciais);
-  return criarApp(criarContainer(repositorios, { tokens: tokensTeste, urlWeb: URL_WEB_TESTE }));
+  return criarApp(
+    criarContainer(repositorios, { tokens: tokensTeste, urlWeb: URL_WEB_TESTE, notificador }),
+  );
 }
 
 /** Header Authorization com um JWT válido para o usuário. */

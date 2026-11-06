@@ -15,10 +15,10 @@ Legenda de acesso: **Mesa** = rota pública validada pelo `token` da mesa · dem
 
 | Método | Rota | Acesso | Descrição | UC / Regras |
 |---|---|---|---|---|
-| POST | `/mesas/{token}/acesso` | Mesa | Abre ou retoma a comanda. Corpo opcional `{ nomeReserva }`. | UC01 · RN02, RN03 |
+| POST | `/mesas/{token}/acesso` | Mesa | Abre ou retoma a comanda. Corpo opcional `{ nomeReserva }` (aceita o nome completo ou só o primeiro nome, sem diferenciar maiúsculas e acentos). → `{ mesa: { numero, status }, comanda: { id, status, abertaEm } }`. Acessos simultâneos entram na mesma comanda. | UC01 · RN02, RN03 |
 | GET | `/mesas/{token}/cardapio` | Mesa | `{ mesaNumero, categorias[] }`: categorias não vazias, em ordem, com produtos (inclusive indisponíveis, sinalizados), ingredientes e adicionais. Mesa inativa → 404; aguardando limpeza → 409 (RN03) | UC02 |
-| POST | `/mesas/{token}/pedidos` | Mesa | `{ itens: [{ produtoId, quantidade, removidos[], adicionaisIds[], observacao }] }` → 201 | UC03, UC04 · RN04, RN07 |
-| GET | `/mesas/{token}/pedidos` | Mesa | Pedidos da comanda com status dos itens | UC05 |
+| POST | `/mesas/{token}/pedidos` | Mesa | `{ itens: [{ produtoId, quantidade, removidos[], adicionaisIds[], observacao }] }` → 201 com o pedido (`itens[]` com `nomeProduto`, `setorPreparo`, `precoUnitCentavos` congelado, `removidos`, `adicionais: [{ nome, precoCentavos }]`, `status: RECEBIDO`). `removidos` são **nomes** de ingredientes removíveis. | UC03, UC04 · RN04, RN07, RNF10 |
+| GET | `/mesas/{token}/pedidos` | Mesa | Pedidos da comanda atual (mais antigo primeiro) com status dos itens; `[]` se não houver comanda aberta | UC05 |
 | DELETE | `/mesas/{token}/itens/{itemId}` | Mesa | Cancela item (só RECEBIDO) | UC05 · RN05 |
 | POST | `/mesas/{token}/chamados` | Mesa | Chama o garçom | UC06 · RN08 |
 | GET | `/mesas/{token}/conta` | Mesa | Itens, subtotal, taxa, total | UC07 · RN11 |
@@ -69,9 +69,9 @@ Legenda de acesso: **Mesa** = rota pública validada pelo `token` da mesa · dem
 |---|---|---|
 | 404 | `MESA_NAO_ENCONTRADA` | Token inválido (UC01-E1) |
 | 409 | `MESA_EM_LIMPEZA` | Acesso a mesa aguardando limpeza (RN03) |
-| 409 | `MESA_RESERVADA` | Nome da reserva não confere (UC01-A2) |
-| 409 | `PEDIDO_NAO_PERMITIDO` | Comanda em fechamento ou encerrada (RN04) |
-| 422 | `ITEM_INDISPONIVEL` | Produto indisponível (UC04-E2) |
+| 409 | `MESA_RESERVADA` | Mesa reservada: nome não informado ou não confere (UC01-A2) |
+| 409 | `PEDIDO_NAO_PERMITIDO` | Sem comanda aberta, ou comanda em fechamento/encerrada (RN04) |
+| 422 | `ITEM_INDISPONIVEL` | Produto indisponível ou excluído (UC04-E2). `campos` aponta cada item pela posição: `{ "itens.2.produtoId": "Pudim está indisponível no momento." }` |
 | 409 | `TRANSICAO_INVALIDA` | Status fora de ordem (RN06) / cancelamento após preparo (RN05) |
 | 422 | `ITENS_PENDENTES` | Encerrar conta com itens não entregues (RN09) |
 | 401 / 403 | `NAO_AUTENTICADO` / `SEM_PERMISSAO` | JWT ausente, inválido, expirado ou de usuário desativado / perfil incorreto |
@@ -85,7 +85,7 @@ Legenda de acesso: **Mesa** = rota pública validada pelo `token` da mesa · dem
 | 409 | `CATEGORIA_COM_PRODUTOS` | Excluir categoria que ainda tem produtos |
 | 404 | `PRODUTO_NAO_ENCONTRADO` | Produto inexistente |
 | 409 | `PRODUTO_COM_PEDIDOS` | Excluir produto que já foi pedido (use a indisponibilidade, RF28) |
-| 422 | `PERSONALIZACAO_INVALIDA` | Ingrediente/adicional com `id` de outro produto |
+| 422 | `PERSONALIZACAO_INVALIDA` | Ingrediente/adicional com `id` de outro produto (admin) ou personalização inválida no pedido: ingrediente não removível/inexistente, adicional de outro produto |
 | 409 | `NUMERO_MESA_EM_USO` | Número de mesa repetido |
 | 409 | `MESA_EM_USO` | Desativar mesa que não está LIVRE |
 | 409 | `MESA_EM_LIMPEZA` | Também em `GET /mesas/{token}/cardapio` (RN03) |

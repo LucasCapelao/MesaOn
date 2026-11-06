@@ -4,3 +4,4 @@ export * from './auth';
 export * from './usuarios';
 export * from './cardapio';
 export * from './mesas';
+export * from './pedidos';

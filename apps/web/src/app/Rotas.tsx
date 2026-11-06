@@ -11,7 +11,11 @@ import { PaginaUsuarios } from '../features/admin/usuarios/PaginaUsuarios';
 import { PERFIS_POR_AREA } from '../features/auth/destinos';
 import { PaginaLogin } from '../features/auth/PaginaLogin';
 import { RotaProtegida } from '../features/auth/RotaProtegida';
-import { PaginaMesa } from '../features/cliente/PaginaMesa';
+import { LayoutMesa } from '../features/cliente/LayoutMesa';
+import { PaginaCardapioCliente } from '../features/cliente/PaginaCardapioCliente';
+import { PaginaCarrinho } from '../features/cliente/PaginaCarrinho';
+import { PaginaItem } from '../features/cliente/PaginaItem';
+import { PaginaPedidos } from '../features/cliente/PaginaPedidos';
 import { PaginaGarcom } from '../features/garcom/PaginaGarcom';
 import { PaginaPreparo } from '../features/preparo/PaginaPreparo';
 import { PaginaRecepcao } from '../features/recepcao/PaginaRecepcao';
@@ -32,7 +36,12 @@ export function Rotas() {
       <Route path="/login" element={<PaginaLogin />} />
 
       {/* Cliente: sem login, identificado pelo token da mesa (RF01) */}
-      <Route path="/mesa/:token" element={<PaginaMesa />} />
+      <Route path="/mesa/:token" element={<LayoutMesa />}>
+        <Route index element={<PaginaCardapioCliente />} />
+        <Route path="item/:produtoId" element={<PaginaItem />} />
+        <Route path="carrinho" element={<PaginaCarrinho />} />
+        <Route path="pedidos" element={<PaginaPedidos />} />
+      </Route>
 
       {area(PERFIS_POR_AREA.preparo, <Route path="/preparo" element={<PaginaPreparo />} />)}
       {area(PERFIS_POR_AREA.garcom, <Route path="/garcom" element={<PaginaGarcom />} />)}

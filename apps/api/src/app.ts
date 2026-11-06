@@ -8,7 +8,9 @@ import {
   criarCardapioAdminRoutes,
   criarCardapioMesaRoutes,
 } from './modules/cardapio/cardapio.routes';
+import { criarAcessoMesaRoutes } from './modules/mesas/acesso.routes';
 import { criarMesasAdminRoutes } from './modules/mesas/mesas.routes';
+import { criarPedidosMesaRoutes } from './modules/pedidos/pedidos.routes';
 import { criarUsuariosRoutes } from './modules/usuarios/usuarios.routes';
 
 export function criarApp(container: Container) {
@@ -37,7 +39,12 @@ export function criarApp(container: Container) {
   );
 
   // Rotas da mesa (cliente): identificadas só pelo token do QR Code (RNF08)
-  app.use('/api/mesas/:token', criarCardapioMesaRoutes(container.cardapioService));
+  app.use(
+    '/api/mesas/:token',
+    criarAcessoMesaRoutes(container.acessoMesaService),
+    criarCardapioMesaRoutes(container.cardapioService),
+    criarPedidosMesaRoutes(container.pedidosService),
+  );
 
   app.use('/api', rotaNaoEncontrada);
   app.use(tratarErros);

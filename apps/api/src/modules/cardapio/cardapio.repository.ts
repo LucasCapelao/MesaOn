@@ -69,6 +69,7 @@ export interface CardapioRepository {
 
   listarProdutos(filtro?: { categoriaId?: string }): Promise<Produto[]>;
   buscarProduto(id: string): Promise<Produto | null>;
+  buscarProdutosPorIds(ids: string[]): Promise<Produto[]>;
   criarProduto(dados: DadosProduto & ListasPersonalizacao): Promise<Produto>;
   atualizarProduto(
     id: string,
@@ -137,6 +138,9 @@ export function criarCardapioRepository(prisma: PrismaClient): CardapioRepositor
 
     buscarProduto: (id) =>
       prisma.produto.findUnique({ where: { id }, include: incluirPersonalizacao }),
+
+    buscarProdutosPorIds: (ids) =>
+      prisma.produto.findMany({ where: { id: { in: ids } }, include: incluirPersonalizacao }),
 
     criarProduto: ({ ingredientes = [], adicionais = [], ...dados }) =>
       prisma.produto.create({

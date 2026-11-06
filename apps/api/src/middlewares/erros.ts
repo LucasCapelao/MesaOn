@@ -25,7 +25,7 @@ function ehJsonInvalido(erro: unknown) {
 
 export const tratarErros: ErrorRequestHandler = (erro: unknown, _req, res, _next) => {
   if (erro instanceof ErroDominio) {
-    res.status(erro.status).json(corpoErro(erro.codigo, erro.message));
+    res.status(erro.status).json(corpoErro(erro.codigo, erro.message, erro.campos));
     return;
   }
 

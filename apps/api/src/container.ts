@@ -5,23 +5,34 @@ import { criarAuthService } from './modules/auth/auth.service';
 import type { ServicoTokens } from './modules/auth/tokens';
 import type { CardapioRepository } from './modules/cardapio/cardapio.repository';
 import { criarCardapioService } from './modules/cardapio/cardapio.service';
+import type { ComandaRepository } from './modules/contas/comandas.repository';
+import { criarAcessoMesaService } from './modules/mesas/acesso.service';
 import type { MesaRepository } from './modules/mesas/mesas.repository';
 import { criarMesasService } from './modules/mesas/mesas.service';
+import type { PedidoRepository } from './modules/pedidos/pedidos.repository';
+import { criarPedidosService } from './modules/pedidos/pedidos.service';
+import type { ReservaRepository } from './modules/reservas/reservas.repository';
 import type { UsuarioRepository } from './modules/usuarios/usuarios.repository';
 import { criarUsuariosService } from './modules/usuarios/usuarios.service';
+import { notificadorNulo, type Notificador } from './realtime/notificador';
 
 export interface Repositorios {
   usuarioRepository: UsuarioRepository;
   cardapioRepository: CardapioRepository;
   mesaRepository: MesaRepository;
+  comandaRepository: ComandaRepository;
+  reservaRepository: ReservaRepository;
+  pedidoRepository: PedidoRepository;
 }
 
 export interface Configuracao {
   tokens: ServicoTokens;
   urlWeb: string;
+  notificador?: Notificador;
 }
 
-export function criarContainer(repositorios: Repositorios, { tokens, urlWeb }: Configuracao) {
+export function criarContainer(repositorios: Repositorios, configuracao: Configuracao) {
+  const { tokens, urlWeb, notificador = notificadorNulo } = configuracao;
   const authService = criarAuthService({ ...repositorios, tokens });
 
   return {
@@ -29,6 +40,8 @@ export function criarContainer(repositorios: Repositorios, { tokens, urlWeb }: C
     usuariosService: criarUsuariosService(repositorios),
     cardapioService: criarCardapioService(repositorios),
     mesasService: criarMesasService({ ...repositorios, urlWeb }),
+    acessoMesaService: criarAcessoMesaService({ ...repositorios, notificador }),
+    pedidosService: criarPedidosService({ ...repositorios, notificador }),
     autenticacao: criarMiddlewaresAutenticacao(authService),
   };
 }

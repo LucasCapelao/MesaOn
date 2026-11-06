@@ -3,11 +3,14 @@
 export abstract class ErroDominio extends Error {
   abstract readonly status: number;
   readonly codigo: string;
+  /** Mensagem por campo/posição do corpo (ex.: `itens.2.produtoId`), quando fizer sentido. */
+  readonly campos?: Record<string, string>;
 
-  constructor(codigo: string, mensagem: string) {
+  constructor(codigo: string, mensagem: string, campos?: Record<string, string>) {
     super(mensagem);
     this.name = new.target.name;
     this.codigo = codigo;
+    this.campos = campos;
   }
 }
 

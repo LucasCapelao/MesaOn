@@ -4,7 +4,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/web/package.json apps/web/
-RUN npm ci --workspace @mesaon/web --include-workspace-root=false
+RUN npm ci --workspace @mesaon/web --include-workspace-root
 
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared

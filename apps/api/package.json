@@ -8,10 +8,17 @@
     "start": "tsx src/server.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "db:migrate": "node -e \"console.log('db:migrate: o schema Prisma é criado na Fase 1 (docs/07-roadmap.md).')\"",
-    "db:seed": "node -e \"console.log('db:seed: o seed é criado na Fase 1 (docs/07-roadmap.md).')\""
+    "postinstall": "prisma generate",
+    "db:generate": "prisma generate && tsx prisma/gerar-enums.ts",
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "prisma db seed",
+    "db:studio": "prisma studio"
   },
   "dependencies": {
+    "@mesaon/shared": "*",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "express": "^5.3.0",
     "socket.io": "^4.8.4",
@@ -21,6 +28,7 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/supertest": "^7.2.1",
+    "prisma": "^7.10.1",
     "supertest": "^7.3.1",
     "tsx": "^4.23.15"
   }

@@ -26,6 +26,13 @@
 
 ## 3. Schema Prisma de referência
 
+> **Implementação (Fase 1):** o schema real está em `apps/api/prisma/schema.prisma` e usa o **Prisma 7**. Diferenças em relação ao bloco abaixo:
+>
+> - generator `prisma-client` (com `output = "../src/generated/prisma"`) no lugar de `prisma-client-js`; a URL do banco fica em `apps/api/prisma.config.ts`, e o client usa o adapter `@prisma/adapter-pg`;
+> - enums escritos com um valor por linha (o formato em linha única abaixo é só resumo);
+> - a regra "no máximo uma comanda não encerrada por mesa" é garantida no banco por um índice único parcial (`@@unique([mesaId], where: raw("status <> 'ENCERRADA'"))`, preview feature `partialIndexes`);
+> - os enums são exportados para `packages/shared/src/enums.ts` por `npm run db:generate` (arquivo gerado, não editar à mão).
+
 ```prisma
 generator client { provider = "prisma-client-js" }
 datasource db { provider = "postgresql"; url = env("DATABASE_URL") }

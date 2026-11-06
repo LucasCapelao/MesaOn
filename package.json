@@ -16,7 +16,8 @@
     "format": "prettier --write .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "db:migrate": "npm run db:migrate -w @mesaon/api",
-    "db:seed": "npm run db:seed -w @mesaon/api"
+    "db:seed": "npm run db:seed -w @mesaon/api",
+    "db:generate": "npm run db:generate -w @mesaon/api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

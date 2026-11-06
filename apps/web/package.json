@@ -22,6 +22,7 @@
     "vite": "^8.3.6"
   },
   "dependencies": {
+    "@mesaon/shared": "*",
     "@tanstack/react-query": "^5.106.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

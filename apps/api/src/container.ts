@@ -16,6 +16,7 @@ import type { PedidoRepository } from './modules/pedidos/pedidos.repository';
 import { criarPedidosService } from './modules/pedidos/pedidos.service';
 import { criarPreparoService } from './modules/pedidos/preparo.service';
 import type { ReservaRepository } from './modules/reservas/reservas.repository';
+import { criarReservasService } from './modules/reservas/reservas.service';
 import type { UsuarioRepository } from './modules/usuarios/usuarios.repository';
 import { criarUsuariosService } from './modules/usuarios/usuarios.service';
 import { notificadorNulo, type Notificador } from './realtime/notificador';
@@ -40,6 +41,8 @@ export interface Configuracao {
   taxaServicoPercentual?: number;
   /** Relógio (RN12); os testes fixam a hora. */
   agora?: () => Date;
+  /** FUSO_HORARIO do restaurante. */
+  fuso?: string;
 }
 
 export function criarContainer(repositorios: Repositorios, configuracao: Configuracao) {
@@ -50,6 +53,7 @@ export function criarContainer(repositorios: Repositorios, configuracao: Configu
     limiteAtrasoMinutos = 20,
     taxaServicoPercentual = 10,
     agora,
+    fuso = 'America/Sao_Paulo',
   } = configuracao;
   const authService = criarAuthService({ ...repositorios, tokens });
 
@@ -62,6 +66,7 @@ export function criarContainer(repositorios: Repositorios, configuracao: Configu
     pedidosService: criarPedidosService({ ...repositorios, notificador }),
     preparoService: criarPreparoService({ ...repositorios, notificador, limiteAtrasoMinutos }),
     chamadosService: criarChamadosService({ ...repositorios, notificador }),
+    reservasService: criarReservasService({ ...repositorios, notificador, fuso, agora }),
     contasService: criarContasService({
       ...repositorios,
       notificador,

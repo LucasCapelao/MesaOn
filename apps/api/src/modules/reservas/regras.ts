@@ -13,3 +13,9 @@ export function reservaSeguraMesa(dataHora: Date, agora: Date): boolean {
     minutosAteReserva >= -TOLERANCIA_RESERVA_MINUTOS
   );
 }
+
+/**
+ * Duas reservas ativas da mesma mesa precisam de ao menos este intervalo entre os horários.
+ * A especificação não define a duração de uma reserva; 2 h cobre uma refeição (docs/05).
+ */
+export const INTERVALO_ENTRE_RESERVAS_MINUTOS = 120;

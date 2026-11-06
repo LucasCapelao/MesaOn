@@ -1,4 +1,4 @@
-import type { MesaResumoDTO, StatusMesa } from '@mesaon/shared';
+import type { MesaResumoDTO } from '@mesaon/shared';
 import { ROTULO_SETOR, ROTULO_STATUS_MESA, ROTULO_TIPO_CHAMADO, TipoChamado } from '@mesaon/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -8,26 +8,18 @@ import { Carregando } from '../../components/Carregando';
 import { prepararAudio, tocarAlerta, vibrar } from '../../lib/alertas';
 import { mensagemDeErro } from '../../lib/erros';
 import { minutosDesde, useAgora } from '../preparo/useAgora';
+import { CHAVE_MAPA_MESAS, useMapaMesas } from '../salao/consultas';
+import { COR_MESA } from '../salao/coresMesa';
 import { useEvento } from '../tempoReal/contexto';
 import {
-  CHAVE_MAPA_MESAS,
   CHAVE_PAINEL_GARCOM,
   useAtenderChamado,
   useEntregarItem,
   useLiberarMesa,
-  useMapaMesas,
   usePainelGarcom,
 } from './consultas';
 
 type Aba = 'chamados' | 'prontos' | 'mesas';
-
-const COR_MESA: Record<StatusMesa, string> = {
-  LIVRE: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
-  RESERVADA: 'bg-sky-50 text-sky-800 ring-sky-200',
-  OCUPADA: 'bg-stone-100 text-stone-800 ring-stone-200',
-  AGUARDANDO_ATENDIMENTO: 'bg-amber-100 text-amber-900 ring-amber-300',
-  AGUARDANDO_LIMPEZA: 'bg-red-50 text-red-800 ring-red-200',
-};
 
 const espera = (minutos: number) => (minutos < 1 ? 'agora' : `há ${minutos} min`);
 

@@ -7,6 +7,7 @@ import type {
   StatusComanda,
   StatusItem,
   StatusMesa,
+  StatusReserva,
   TipoChamado,
 } from './enums';
 
@@ -215,4 +216,17 @@ export interface ContaEncerradaDTO {
   /** Total congelado no encerramento. */
   totalCentavos: number;
   encerradaEm: string;
+}
+
+/** Reserva (UC16). Nome e telefone só para Recepção e Admin (RNF11). */
+export interface ReservaDTO {
+  id: string;
+  mesaId: string;
+  mesaNumero: number;
+  nomeCliente: string;
+  telefone: string;
+  dataHora: string;
+  pessoas: number;
+  status: StatusReserva;
+  criadaEm: string;
 }

@@ -401,6 +401,19 @@ describe('contasService.liberarMesa (UC14, RF21, RN10, RN12)', () => {
     expect((await service.liberarMesa('mesa-5')).status).toBe('RESERVADA');
   });
 
+  it('considera qualquer reserva ativa na janela, não só a mais antiga', async () => {
+    const r = (id: string, minutos: number) => ({
+      id,
+      mesaId: 'mesa-5',
+      nomeCliente: 'Ana',
+      dataHora: new Date(AGORA.getTime() + minutos * 60_000),
+      status: StatusReserva.ATIVA,
+    });
+    // A das −40 min ainda não foi expirada pela rotina; a das +20 min segura a mesa.
+    const { service } = montar({ atendimento: { reservas: [r('velha', -40), r('proxima', 20)] } });
+    expect((await service.liberarMesa('mesa-5')).status).toBe('RESERVADA');
+  });
+
   it('reserva distante, expirada ou cancelada não segura a mesa', async () => {
     expect((await montar(reserva(90)).service.liberarMesa('mesa-5')).status).toBe('LIVRE');
     expect((await montar(reserva(-30)).service.liberarMesa('mesa-5')).status).toBe('LIVRE');

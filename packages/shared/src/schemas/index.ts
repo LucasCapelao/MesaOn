@@ -8,3 +8,4 @@ export * from './pedidos';
 export * from './preparo';
 export * from './mesasConsulta';
 export * from './contas';
+export * from './reservas';

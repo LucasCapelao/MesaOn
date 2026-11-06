@@ -6,6 +6,8 @@ interface Props {
   /** Texto da pergunta mostrada no segundo passo. */
   pergunta: string;
   textoConfirmar?: string;
+  /** Rótulo do botão que desiste (ex.: "Manter" quando a ação já se chama "Cancelar"). */
+  textoDesistir?: string;
   variante?: 'perigo' | 'secundario';
   desabilitado?: boolean;
   aoConfirmar(): void;
@@ -16,6 +18,7 @@ export function BotaoConfirmar({
   children,
   pergunta,
   textoConfirmar = 'Confirmar',
+  textoDesistir = 'Cancelar',
   variante = 'perigo',
   desabilitado,
   aoConfirmar,
@@ -44,7 +47,7 @@ export function BotaoConfirmar({
         {textoConfirmar}
       </Botao>
       <Botao variante="secundario" onClick={() => setConfirmando(false)}>
-        Cancelar
+        {textoDesistir}
       </Botao>
     </span>
   );

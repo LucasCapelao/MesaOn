@@ -239,11 +239,11 @@ export function criarContasService(deps: Dependencias) {
       const mesa = await mesaRepository.buscarPorId(mesaId);
       if (!mesa) throw new NaoEncontrado('MESA_NAO_ENCONTRADA', 'Mesa não encontrada.');
 
-      const reserva = await reservaRepository.buscarAtivaDaMesa(mesa.id);
-      const novo =
-        reserva && reservaSeguraMesa(reserva.dataHora, agora())
-          ? StatusMesa.RESERVADA
-          : StatusMesa.LIVRE;
+      const instante = agora();
+      const reservas = await reservaRepository.listarAtivasDaMesa(mesa.id);
+      const novo = reservas.some((r) => reservaSeguraMesa(r.dataHora, instante))
+        ? StatusMesa.RESERVADA
+        : StatusMesa.LIVRE;
       assertTransicaoMesa(mesa.status, novo);
 
       const atualizada = await mesaRepository.atualizarStatus(mesa.id, mesa.status, novo);

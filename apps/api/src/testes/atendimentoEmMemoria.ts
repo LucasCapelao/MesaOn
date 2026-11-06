@@ -26,7 +26,7 @@ import type {
   Pedido,
   PedidoRepository,
 } from '../modules/pedidos/pedidos.repository';
-import type { ReservaRepository } from '../modules/reservas/reservas.repository';
+import type { Reserva, ReservaRepository } from '../modules/reservas/reservas.repository';
 
 export interface ReservaEmMemoria {
   id: string;
@@ -34,6 +34,9 @@ export interface ReservaEmMemoria {
   nomeCliente: string;
   dataHora: Date;
   status: StatusReserva;
+  telefone?: string;
+  pessoas?: number;
+  criadaEm?: Date;
 }
 
 export type ChamadoEmMemoria = Omit<Chamado, 'mesaId' | 'mesaNumero'> & { atendidoPorId?: string };
@@ -149,11 +152,65 @@ export function criarAtendimentoEmMemoria(
     },
   };
 
+  const porHorario = (a: ReservaEmMemoria, b: ReservaEmMemoria) =>
+    a.dataHora.getTime() - b.dataHora.getTime();
+  const ativasDaMesa = (mesaId: string) =>
+    [...reservas.values()]
+      .filter((r) => r.mesaId === mesaId && r.status === StatusReserva.ATIVA)
+      .sort(porHorario);
+  const comoAtiva = ({ id, mesaId, nomeCliente, dataHora }: ReservaEmMemoria) => ({
+    id,
+    mesaId,
+    nomeCliente,
+    dataHora,
+  });
+  const comoReserva = (r: ReservaEmMemoria): Reserva => ({
+    ...comoAtiva(r),
+    mesaNumero: mesas.get(r.mesaId)!.numero,
+    telefone: r.telefone ?? '11999990000',
+    pessoas: r.pessoas ?? 2,
+    status: r.status,
+    criadaEm: r.criadaEm ?? new Date('2026-11-01T12:00:00Z'),
+  });
+
   const reservaRepository: ReservaRepository = {
-    buscarAtivaDaMesa: async (mesaId) =>
+    buscarAtivaDaMesa: async (mesaId) => {
+      const [primeira] = ativasDaMesa(mesaId);
+      return primeira ? comoAtiva(primeira) : null;
+    },
+    listarAtivasDaMesa: async (mesaId) => ativasDaMesa(mesaId).map(comoAtiva),
+    listarAtivasAte: async (ate) =>
       [...reservas.values()]
-        .filter((r) => r.mesaId === mesaId && r.status === StatusReserva.ATIVA)
-        .sort((a, b) => a.dataHora.getTime() - b.dataHora.getTime())[0] ?? null,
+        .filter((r) => r.status === StatusReserva.ATIVA && r.dataHora <= ate)
+        .sort(porHorario)
+        .map(comoAtiva),
+    listarPorPeriodo: async (inicio, fim) =>
+      [...reservas.values()]
+        .filter((r) => r.dataHora >= inicio && r.dataHora < fim)
+        .sort(porHorario)
+        .map(comoReserva),
+    buscarPorId: async (id) => {
+      const reserva = reservas.get(id);
+      return reserva ? comoReserva(reserva) : null;
+    },
+    async criar(dados, validar) {
+      const mesa = mesas.get(dados.mesaId);
+      validar(mesa ? { ...mesa } : null, ativasDaMesa(dados.mesaId).map(comoAtiva));
+      const reserva: ReservaEmMemoria = {
+        ...dados,
+        id: crypto.randomUUID(),
+        status: StatusReserva.ATIVA,
+        criadaEm: agora(),
+      };
+      reservas.set(reserva.id, reserva);
+      return comoReserva(reserva);
+    },
+    async atualizarStatus(id, de, para) {
+      const reserva = reservas.get(id);
+      if (reserva?.status !== de) return null;
+      reserva.status = para;
+      return comoReserva(reserva);
+    },
   };
 
   function comContexto(pedido: Pedido & { comandaId: string }, itemId: string): ItemComContexto {

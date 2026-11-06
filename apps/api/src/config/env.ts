@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { z } from 'zod';
+import { fusoValido } from '../modules/reservas/fuso';
 
 // Carrega o .env da raiz do monorepo, se existir. Variáveis já definidas no processo têm prioridade.
 const arquivoEnv = new URL('../../../../.env', import.meta.url);
@@ -17,6 +18,11 @@ const esquemaEnv = z
     API_PORT: z.coerce.number().int().positive().default(3333),
     TAXA_SERVICO_PERCENTUAL: z.coerce.number().min(0).max(100).default(10),
     LIMITE_ATRASO_MINUTOS: z.coerce.number().int().positive().default(20),
+    /** Fuso do restaurante: dia das reservas e horários nas mensagens (RN12). */
+    FUSO_HORARIO: z
+      .string()
+      .default('America/Sao_Paulo')
+      .refine(fusoValido, 'Fuso horário desconhecido (ex.: America/Sao_Paulo).'),
   })
   .refine((env) => env.NODE_ENV !== 'production' || env.JWT_SECRET !== 'troque-isto', {
     message: 'Defina JWT_SECRET em produção.',

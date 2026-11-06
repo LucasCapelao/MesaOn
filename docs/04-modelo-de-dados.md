@@ -177,6 +177,8 @@ model Reserva {
   pessoas     Int
   status      StatusReserva @default(ATIVA)
   criadaEm    DateTime      @default(now())
+
+  @@index([status, dataHora]) // rotina do RN12 e lista do dia
 }
 ```
 

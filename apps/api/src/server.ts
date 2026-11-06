@@ -3,6 +3,7 @@ import { criarApp } from './app';
 import { env } from './config/env';
 import { prisma } from './config/prisma';
 import { criarContainer } from './container';
+import { iniciarRotinaReservas } from './jobs/reservas';
 import { criarServicoTokens } from './modules/auth/tokens';
 import { criarCardapioRepository } from './modules/cardapio/cardapio.repository';
 import { criarChamadoRepository } from './modules/chamados/chamados.repository';
@@ -36,6 +37,7 @@ const container = criarContainer(repositorios, {
   notificador: criarNotificadorSocket(io),
   limiteAtrasoMinutos: env.LIMITE_ATRASO_MINUTOS,
   taxaServicoPercentual: env.TAXA_SERVICO_PERCENTUAL,
+  fuso: env.FUSO_HORARIO,
 });
 
 configurarConexoes(io, {
@@ -47,4 +49,5 @@ httpServer.on('request', criarApp(container));
 
 httpServer.listen(env.API_PORT, () => {
   console.log(`API do MesaOn ouvindo em http://localhost:${env.API_PORT}`);
+  iniciarRotinaReservas(container.reservasService); // RN12, a cada minuto
 });

@@ -49,9 +49,11 @@ Legenda de acesso: **Mesa** = rota pública validada pelo `token` da mesa · dem
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
 | GET | `/mesas?status=&capacidadeMin=` | RECEPCAO, GARCOM, ADMIN | Mapa de mesas ativas: `[{ id, numero, capacidade, status }]` (sem token) |
-| GET | `/reservas?data=` | RECEPCAO, ADMIN | Reservas do dia |
-| POST | `/reservas` | RECEPCAO | `{ mesaId, nomeCliente, telefone, dataHora, pessoas }` |
-| PATCH | `/reservas/{id}/cancelar` | RECEPCAO | Cancela |
+| GET | `/reservas?data=AAAA-MM-DD` | RECEPCAO, ADMIN | Reservas do dia no fuso `FUSO_HORARIO` (padrão America/Sao_Paulo; sem `data`, hoje), de todos os status, por horário → `ReservaDTO[]` |
+| POST | `/reservas` | RECEPCAO | `{ mesaId, nomeCliente, telefone, dataHora (ISO com fuso), pessoas }` → 201. Telefone guardado só com dígitos (10–11). Horário passado → 422 `HORARIO_INVALIDO`; mesa inexistente/inativa → 422 `MESA_NAO_ENCONTRADA`; pessoas acima da capacidade → 422 `CAPACIDADE_INSUFICIENTE`; outra reserva ativa da mesma mesa a menos de 2 h → 409 `MESA_JA_RESERVADA` (decisão da Fase 8: a especificação não define a duração de uma reserva). Criada em transação com a mesa travada. Se o horário já está na janela do RN12, a mesa Livre passa a Reservada. |
+| PATCH | `/reservas/{id}/cancelar` | RECEPCAO | ATIVA → CANCELADA; a mesa Reservada volta a Livre se nenhuma outra reserva a segura. Não ativa → 409 `RESERVA_NAO_ATIVA`; inexistente → 404 `RESERVA_NAO_ENCONTRADA`. |
+
+Rotina do RN12 (`apps/api/src/jobs/reservas.ts`, a cada minuto): mesa Livre com reserva ativa entre 30 min antes e 15 min depois do horário → Reservada; reserva sem o cliente após 15 min → EXPIRADA e a mesa volta a Livre. Publica `mesa:status`.
 
 ## Administração (UC17–UC19)
 

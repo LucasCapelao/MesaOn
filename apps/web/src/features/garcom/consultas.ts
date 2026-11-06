@@ -9,19 +9,15 @@ import type {
 } from '@mesaon/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
+import { CHAVE_MAPA_MESAS } from '../salao/consultas';
 
 export const CHAVE_PAINEL_GARCOM = ['garcom', 'painel'] as const;
-export const CHAVE_MAPA_MESAS = ['mesas', 'mapa'] as const;
 
 export function usePainelGarcom() {
   return useQuery({
     queryKey: CHAVE_PAINEL_GARCOM,
     queryFn: () => api<PainelGarcomDTO>('/garcom/painel'),
   });
-}
-
-export function useMapaMesas() {
-  return useQuery({ queryKey: CHAVE_MAPA_MESAS, queryFn: () => api<MesaResumoDTO[]>('/mesas') });
 }
 
 function useAcaoDoPainel<T>(executar: (id: string) => Promise<T>) {

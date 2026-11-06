@@ -11,6 +11,7 @@ import {
 } from './modules/cardapio/cardapio.routes';
 import { criarContaMesaRoutes, criarContasGarcomRoutes } from './modules/contas/contas.routes';
 import { criarAcessoMesaRoutes } from './modules/mesas/acesso.routes';
+import { criarReservasRoutes } from './modules/reservas/reservas.routes';
 import { criarMesasAdminRoutes } from './modules/mesas/mesas.routes';
 import { criarPedidosMesaRoutes } from './modules/pedidos/pedidos.routes';
 import { criarCancelamentoMesaRoutes, criarPreparoRoutes } from './modules/pedidos/preparo.routes';
@@ -71,6 +72,8 @@ export function criarApp(container: Container) {
       container.autenticacao,
     ),
   );
+
+  app.use('/api/reservas', criarReservasRoutes(container.reservasService, container.autenticacao));
 
   app.use('/api', rotaNaoEncontrada);
   app.use(tratarErros);

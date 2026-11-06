@@ -1,4 +1,11 @@
-import type { FormaPagamento, SetorPreparo, StatusItem, StatusMesa, TipoChamado } from './enums';
+import type {
+  FormaPagamento,
+  SetorPreparo,
+  StatusItem,
+  StatusMesa,
+  StatusReserva,
+  TipoChamado,
+} from './enums';
 
 /** Rótulos para a interface. */
 export const ROTULO_STATUS_MESA: Record<StatusMesa, string> = {
@@ -32,4 +39,11 @@ export const ROTULO_FORMA_PAGAMENTO: Record<FormaPagamento, string> = {
   CARTAO_CREDITO: 'Cartão de crédito',
   CARTAO_DEBITO: 'Cartão de débito',
   PIX: 'Pix',
+};
+
+export const ROTULO_STATUS_RESERVA: Record<StatusReserva, string> = {
+  ATIVA: 'Ativa',
+  CONCLUIDA: 'Cliente chegou',
+  CANCELADA: 'Cancelada',
+  EXPIRADA: 'Não compareceu',
 };

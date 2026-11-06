@@ -1,22 +1,47 @@
+import type { Perfil } from '@mesaon/shared';
+import type { ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
-import { PaginaAdmin } from '../features/admin/PaginaAdmin';
+import { LayoutFuncionario } from '../components/LayoutFuncionario';
+import { PaginaNaoEncontrada } from '../components/PaginaNaoEncontrada';
+import { LayoutAdmin } from '../features/admin/LayoutAdmin';
+import { PaginaUsuarios } from '../features/admin/usuarios/PaginaUsuarios';
+import { PERFIS_POR_AREA } from '../features/auth/destinos';
 import { PaginaLogin } from '../features/auth/PaginaLogin';
+import { RotaProtegida } from '../features/auth/RotaProtegida';
 import { PaginaMesa } from '../features/cliente/PaginaMesa';
 import { PaginaGarcom } from '../features/garcom/PaginaGarcom';
 import { PaginaPreparo } from '../features/preparo/PaginaPreparo';
 import { PaginaRecepcao } from '../features/recepcao/PaginaRecepcao';
-import { PaginaNaoEncontrada } from '../components/PaginaNaoEncontrada';
+
+/** Área de funcionário: exige perfil e mostra o cabeçalho com o usuário logado. */
+function area(perfis: readonly Perfil[], rotas: ReactNode) {
+  return (
+    <Route element={<RotaProtegida perfis={perfis} />}>
+      <Route element={<LayoutFuncionario />}>{rotas}</Route>
+    </Route>
+  );
+}
 
 export function Rotas() {
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<PaginaLogin />} />
+
+      {/* Cliente: sem login, identificado pelo token da mesa (RF01) */}
       <Route path="/mesa/:token" element={<PaginaMesa />} />
-      <Route path="/preparo" element={<PaginaPreparo />} />
-      <Route path="/garcom" element={<PaginaGarcom />} />
-      <Route path="/recepcao" element={<PaginaRecepcao />} />
-      <Route path="/admin" element={<PaginaAdmin />} />
+
+      {area(PERFIS_POR_AREA.preparo, <Route path="/preparo" element={<PaginaPreparo />} />)}
+      {area(PERFIS_POR_AREA.garcom, <Route path="/garcom" element={<PaginaGarcom />} />)}
+      {area(PERFIS_POR_AREA.recepcao, <Route path="/recepcao" element={<PaginaRecepcao />} />)}
+      {area(
+        PERFIS_POR_AREA.admin,
+        <Route path="/admin" element={<LayoutAdmin />}>
+          <Route index element={<Navigate to="usuarios" replace />} />
+          <Route path="usuarios" element={<PaginaUsuarios />} />
+        </Route>,
+      )}
+
       <Route path="*" element={<PaginaNaoEncontrada />} />
     </Routes>
   );

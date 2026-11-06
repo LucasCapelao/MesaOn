@@ -7,7 +7,7 @@ Cada fase termina com testes passando, lint limpo e um commit (ou PR) citando os
 | Sprint | Tema | Fases | Critério de pronto | Status |
 |---|---|---|---|---|
 | 1 | Análise e modelagem | — | Requisitos, casos de uso, diagramas UML, arquitetura e este repositório documentado (Etapa 1) | Concluída |
-| 2 | Núcleo do pedido | 0 a 5 | Cliente faz o pedido pela mesa e o item aparece no painel da Cozinha/Bar em tempo real | Em andamento (Fases 0 e 1 concluídas) |
+| 2 | Núcleo do pedido | 0 a 5 | Cliente faz o pedido pela mesa e o item aparece no painel da Cozinha/Bar em tempo real | Em andamento (Fases 0 a 2 concluídas) |
 | 3 | Atendimento e entrega | 6 a 9 | Ciclo completo da mesa, do QR Code à limpeza, com testes e README | Planejada |
 
 ### Sprint 1 — Análise e modelagem (concluída)

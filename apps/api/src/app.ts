@@ -1,8 +1,12 @@
 import cors from 'cors';
 import express from 'express';
 import { env } from './config/env';
+import type { Container } from './container';
+import { rotaNaoEncontrada, tratarErros } from './middlewares/erros';
+import { criarAuthRoutes } from './modules/auth/auth.routes';
+import { criarUsuariosRoutes } from './modules/usuarios/usuarios.routes';
 
-export function criarApp() {
+export function criarApp(container: Container) {
   const app = express();
 
   app.use(cors({ origin: env.WEB_URL }));
@@ -11,6 +15,15 @@ export function criarApp() {
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
+
+  app.use('/api/auth', criarAuthRoutes(container.authService, container.autenticacao));
+  app.use(
+    '/api/admin/usuarios',
+    criarUsuariosRoutes(container.usuariosService, container.autenticacao),
+  );
+
+  app.use('/api', rotaNaoEncontrada);
+  app.use(tratarErros);
 
   return app;
 }

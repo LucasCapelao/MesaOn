@@ -1,2 +1,4 @@
 // Schemas Zod dos DTOs de entrada, compartilhados entre API e web.
-export {};
+export * from './comuns';
+export * from './auth';
+export * from './usuarios';

@@ -1,6 +1,6 @@
 # MesaOn — API REST
 
-Base: `/api` · JSON · Erros: `{ "erro": { "codigo": "STRING", "mensagem": "texto" } }`
+Base: `/api` · JSON · Erros: `{ "erro": { "codigo": "STRING", "mensagem": "texto" } }` (erros de validação trazem também `campos: { campo: mensagem }`)
 
 Legenda de acesso: **Mesa** = rota pública validada pelo `token` da mesa · demais = JWT com o perfil indicado.
 
@@ -61,7 +61,7 @@ Legenda de acesso: **Mesa** = rota pública validada pelo `token` da mesa · dem
 | CRUD | `/admin/mesas` | ADMIN | UC18 |
 | GET | `/admin/mesas/{id}/qrcode?formato=png\|svg` | ADMIN | QR Code apontando para `${WEB_URL}/mesa/{token}` |
 | POST | `/admin/mesas/{id}/qrcode/regenerar` | ADMIN | Gera novo token (RN01) |
-| CRUD | `/admin/usuarios` | ADMIN | UC19 |
+| CRUD | `/admin/usuarios` | ADMIN | UC19 · `GET /`, `GET /{id}`, `POST /`, `PATCH /{id}` (parcial; senha opcional), `DELETE /{id}` = **desativa** (exclusão lógica, preserva o histórico). O admin não pode se desativar nem remover o próprio perfil ADMIN. |
 
 ## Códigos de erro de domínio
 
@@ -74,4 +74,11 @@ Legenda de acesso: **Mesa** = rota pública validada pelo `token` da mesa · dem
 | 422 | `ITEM_INDISPONIVEL` | Produto indisponível (UC04-E2) |
 | 409 | `TRANSICAO_INVALIDA` | Status fora de ordem (RN06) / cancelamento após preparo (RN05) |
 | 422 | `ITENS_PENDENTES` | Encerrar conta com itens não entregues (RN09) |
-| 401 / 403 | `NAO_AUTENTICADO` / `SEM_PERMISSAO` | JWT ausente ou perfil incorreto |
+| 401 / 403 | `NAO_AUTENTICADO` / `SEM_PERMISSAO` | JWT ausente, inválido, expirado ou de usuário desativado / perfil incorreto |
+| 400 | `DADOS_INVALIDOS` | Corpo fora do schema Zod (com `campos`) |
+| 400 | `JSON_INVALIDO` | Corpo não é JSON válido |
+| 401 | `CREDENCIAIS_INVALIDAS` | Login com e-mail/senha errados ou usuário inativo (UC20) |
+| 404 | `ROTA_NAO_ENCONTRADA` / `USUARIO_NAO_ENCONTRADO` | Rota inexistente / usuário inexistente |
+| 409 | `EMAIL_EM_USO` | E-mail já cadastrado (UC19) |
+| 422 | `OPERACAO_NAO_PERMITIDA` | Admin tentando se desativar ou remover o próprio perfil ADMIN (UC19) |
+| 500 | `ERRO_INTERNO` | Erro inesperado |
